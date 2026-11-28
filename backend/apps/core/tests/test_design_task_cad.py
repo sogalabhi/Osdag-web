@@ -139,6 +139,7 @@ class RealDesignTests(SimpleTestCase):
         self.assertEqual(result["files"], {})
         self.assertEqual(result["hover_dict"], {})
 
+<<<<<<< HEAD
     def test_struts_bolted_builds_the_plate_section_the_ui_offers(self):
         result = run_task(
             "compression-member", "struts-bolted",
@@ -159,6 +160,8 @@ class RealDesignTests(SimpleTestCase):
         self.assertNotIn("Endplate", result["files"])
         self.assertFalse(any(w.get("section") == "Endplate" for w in result["warnings"]))
 
+=======
+>>>>>>> 66d81a538 (Enhance CAD export functionality to reuse stored BREP files)
     def test_result_names_the_run_and_every_section_is_stored_under_that_name(self):
         module_name, slug, directory, name = FIN_PLATE
         task_id = str(uuid.uuid4())
