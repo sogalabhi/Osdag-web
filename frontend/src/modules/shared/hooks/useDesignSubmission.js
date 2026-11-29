@@ -238,8 +238,11 @@ export const useDesignSubmission = (service, moduleConfig) => {
       // are sent as the sections to build, so the frontend list is the one that matters.
       const designResult = await service.createDesign(moduleConfig.designType, param, {
         sections: moduleConfig.cadOptions,
+<<<<<<< HEAD
         // The backend saves the submitted inputs for an owned project; no delayed client save.
         ...(projectId ? { project_id: projectId } : {}),
+=======
+>>>>>>> 6b344a47e (clean up section naming and remove legacy endpoints)
         onDesignReady: (earlyBody) => {
           if (earlyBody?.success === false || !earlyBody?.data) return;
           showDesign(earlyBody);
