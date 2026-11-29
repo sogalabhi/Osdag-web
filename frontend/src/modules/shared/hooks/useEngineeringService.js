@@ -154,6 +154,7 @@ export const useEngineeringService = () => {
   }, [apiCall]);
 
 <<<<<<< HEAD
+<<<<<<< HEAD
   /**
    * Update project
    * @param {number} projectId - Project ID
@@ -178,6 +179,8 @@ export const useEngineeringService = () => {
     }
   }, [apiCall]);
 
+=======
+>>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
 =======
 >>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
   // ===================================================================

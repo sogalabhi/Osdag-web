@@ -201,6 +201,7 @@ def trigger_async_design(module_name: str, submodule_slug: str, ServiceClass, re
     project_id, project_error = _project_id_response(request.data.get('project_id'))
     if project_error is not None:
         return project_error
+<<<<<<< HEAD
 
     # The frontend sends its `cadOptions` as `sections`; these decide which CAD parts the
     # single design+CAD task builds. Reject a malformed list here, not inside the task.
@@ -224,6 +225,8 @@ def trigger_async_design(module_name: str, submodule_slug: str, ServiceClass, re
                 success=False,
             )
         sections = requested_sections(raw_sections)
+=======
+>>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
 
     # The frontend sends its `cadOptions` as `sections`; these decide which CAD parts the
     # single design+CAD task builds. Reject a malformed list here, not inside the task.

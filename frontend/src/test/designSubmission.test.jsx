@@ -219,6 +219,7 @@ describe("a safe design", () => {
     expect(updateProject).not.toHaveBeenCalled();
   });
 
+<<<<<<< HEAD
   it("also reads a project id the page still holds in ?projectId=", async () => {
     const createDesign = vi.fn(async () => ok(safeBody()));
     const view = setup({ createDesign }, { queryProjectId: "7" });
@@ -226,6 +227,8 @@ describe("a safe design", () => {
     expect(createDesign.mock.calls[0][2].project_id).toBe(7);
   });
 
+=======
+>>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
   it("sends no project id for an unsaved design", async () => {
     const createDesign = vi.fn(async () => ok(safeBody()));
     const view = setup({ createDesign });
