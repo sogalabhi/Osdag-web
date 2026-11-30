@@ -368,6 +368,7 @@ describe("results that do not come from a design", () => {
 =======
   });
 
+<<<<<<< HEAD
   it("loadSavedOutputs shows a saved project's flat outputs with no dock layout, so its buttons stay off", () => {
     const view = setup({ createDesign: vi.fn() });
     act(() => view.result.current.loadSavedOutputs({ "Bolt.Diameter": { label: "Diameter (mm)", val: 16 }, B: 3 }));
@@ -387,6 +388,8 @@ describe("results that do not come from a design", () => {
 >>>>>>> 66d81a538 (Enhance CAD export functionality to reuse stored BREP files)
   });
 
+=======
+>>>>>>> 8ce57ffc2 (refactor: remove legacy OsiFile and saved outputs)
   it("loadOutputs shows a finished design with the engine's layout as safe", () => {
     const view = setup({ createDesign: vi.fn() });
     act(() => view.result.current.loadOutputs(DATA, safeLayout()));

@@ -1,6 +1,7 @@
 # Chapter 4: Project Lifecycle & CRUD Operations
 
 Osdag-Web maintains relational project history for authenticated users. Projects store design inputs and metadata; reopening a project reruns design from its inputs to produce current results.
+<<<<<<< HEAD
 
 ```mermaid
 sequenceDiagram
@@ -18,6 +19,8 @@ sequenceDiagram
     DB-->>UI: core-keyed design dictionary
     UI->>CEL: automatically submit Design once
 ```
+=======
+>>>>>>> 8ce57ffc2 (refactor: remove legacy OsiFile and saved outputs)
 
 ---
 
@@ -28,7 +31,11 @@ The relational state of a user project is managed in the `Project` model in [mod
 ### The `inputs_json` Schema
 `inputs_json` holds the **design dictionary**: one flat `{ core key: value }` object with the same content as the module's desktop `.osi` file (chapter 5) and the core keys the design request carries (`Bolt.Diameter`, `Material`, `Detailing.Gap`, `Module`, ...). It has no `{dock, pref}` split, no `Pref.` prefix and no web field names. It contains the module's inputs (with "All" lists written out in full) and the Additional Inputs carried by the request. Project creation and `.osi` export build that dictionary with `toDesignDictionary` ([osiSave.js](../frontend/src/modules/shared/utils/osiSave.js)); a design run sends `buildSubmissionParams(inputs, ...)` directly and the backend saves that payload as `inputs_json`. The frontend reads the dictionary back with `fromDesignDictionary` through `loadStateFromOsi`. The `module` and `submodule` columns hold the parent module and the module id; the dictionary also carries the module name under `Module`.
 
+<<<<<<< HEAD
 Projects saved before this shape (form state keyed by web field names) are cleared by migration `0018_clear_field_state_project_inputs`: their `inputs_json` becomes null. Migration `0019_remove_osi_file_and_saved_outputs` dropped the old `OsiFile` table and the `Project.outputs_json` field; projects now store inputs only. The GDPR export (`export_data_api.py`) writes `inputs_json` as stored and does not depend on its shape.
+=======
+Projects saved before this shape (form state keyed by web field names) are cleared by migration `0018_clear_field_state_project_inputs`: their `inputs_json` becomes null. The GDPR export (`export_data_api.py`) writes `inputs_json` as stored and does not depend on its shape.
+>>>>>>> 8ce57ffc2 (refactor: remove legacy OsiFile and saved outputs)
 
 ---
 
@@ -60,17 +67,25 @@ Project management endpoints are implemented in [project_api.py](../backend/apps
 ### 2. Create Project (`POST /api/projects/`)
 * **Endpoint:** `POST /api/projects/`
 * **Permissions:** Authenticated & Email-Verified users only.
+<<<<<<< HEAD
 * **Payload:** Contains `name`, `module`, `submodule` (or `module_id` as a fallback), and `inputs_json` (optional).
+=======
+* **Payload:** Contains `name`, `module`, `submodule`, and `inputs_json` (optional).
+>>>>>>> 8ce57ffc2 (refactor: remove legacy OsiFile and saved outputs)
 * **Behavior:** Verifies verification status, maps request user email to `user_email`, creates the database row, and returns the new `project_id`.
 
 ### 3. Retrieve Project Details (`GET /api/projects/<id>/`)
 * **Endpoint:** `GET /api/projects/<id>/`
 * **Permissions:** Authenticated Owner only.
 <<<<<<< HEAD
+<<<<<<< HEAD
 * **Behavior:** Validates that the requesting user's email matches the project's `user_email`. Returns project metadata and `inputs_json`. The frontend applies the inputs, then immediately submits the unified design once; the fresh result supplies outputs, logs, status, CAD files and hover text.
 =======
 * **Behavior:** Validates that the requesting user's email matches the project's `user_email`. Returns full details including `inputs_json` and `outputs_json`. The frontend applies `inputs_json`, then immediately submits the unified design once; the fresh result supplies outputs, logs, status, CAD files and hover text. Stale `outputs_json` is not displayed.
 >>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
+=======
+* **Behavior:** Validates that the requesting user's email matches the project's `user_email`. Returns project metadata and `inputs_json`. The frontend applies the inputs, then immediately submits the unified design once; the fresh result supplies outputs, logs, status, CAD files and hover text.
+>>>>>>> 8ce57ffc2 (refactor: remove legacy OsiFile and saved outputs)
 
 ### 4. Update / Save Project (`PUT /api/projects/<id>/`)
 * **Endpoint:** `PUT /api/projects/<id>/`
@@ -96,8 +111,12 @@ The design request itself persists the project inputs; the browser no longer wai
 =======
 2. **Backend Save:** `trigger_async_design` checks the id, then [module_helpers.py](../backend/apps/core/utils/module_helpers.py) calls `save_to_project(project_id, user_email, inputs)` **before** queueing the Celery task. The save writes only `inputs_json` and verifies ownership with `Project.objects.get(id=..., user_email=...)`.
 3. **Failure Handling:** A malformed id is a 400, an unknown project or one owned by another user is a 404, and a signed-in user with no email is a 403 — none of these enqueue a design. Guests never save; their design requests simply omit `project_id`.
+<<<<<<< HEAD
 4. **No Client Timer:** There is no delayed `updateProject` PUT and no unmount flush. Browser navigation cannot lose inputs because the save happened when the design was submitted. `outputs_json` is no longer written by the design flow.
 >>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
+=======
+4. **No Client Timer:** There is no delayed `updateProject` PUT and no unmount flush. Browser navigation cannot lose inputs because the save happened when the design was submitted. Results are returned by design execution and are not written to the project.
+>>>>>>> 8ce57ffc2 (refactor: remove legacy OsiFile and saved outputs)
 
 ---
 

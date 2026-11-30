@@ -199,12 +199,17 @@ describe("useProjectLoader opening a project", () => {
   });
 
 <<<<<<< HEAD
+<<<<<<< HEAD
   it("auto-designs an input-only project without saved outputs", async () => {
     const view = mount({ projectId: "5", service: { getProject: vi.fn(async () => project(SAVED)) } });
 =======
   it("still auto-designs a project whose saved outputs are empty", async () => {
     const view = mount({ projectId: "5", service: { getProject: vi.fn(async () => project(SAVED, null)) } });
 >>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
+=======
+  it("auto-designs an input-only project without saved outputs", async () => {
+    const view = mount({ projectId: "5", service: { getProject: vi.fn(async () => project(SAVED)) } });
+>>>>>>> 8ce57ffc2 (refactor: remove legacy OsiFile and saved outputs)
     await waitFor(() => expect(view.result.current.inputs.material).toBe("E 300 (Fe 440)"));
     expect(view.spies.onLoaded).toHaveBeenCalledTimes(1);
   });
