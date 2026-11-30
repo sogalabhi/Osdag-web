@@ -1,5 +1,6 @@
 import { useState } from "react";
 <<<<<<< HEAD
+<<<<<<< HEAD
 import { useLocation, useParams } from "react-router";
 import { message } from "antd";
 <<<<<<< HEAD
@@ -10,6 +11,9 @@ import { validateFormFields } from "../utils/validation";
 >>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
 =======
 import { useParams } from "react-router";
+=======
+import { useLocation, useParams } from "react-router";
+>>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
 import { message } from "antd";
 >>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
 
@@ -43,6 +47,9 @@ export const DESIGN_STATUS = {
 export const useDesignSubmission = (service, moduleConfig) => {
   const params = useParams();
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
   const location = useLocation();
   // A project page may still be addressed as ?projectId= while the loader moves it to the path.
   const projectId = (() => {
@@ -53,9 +60,12 @@ export const useDesignSubmission = (service, moduleConfig) => {
     }
     return null;
   })();
+<<<<<<< HEAD
 =======
   const projectId = params.projectId ? parseInt(params.projectId, 10) : null;
 >>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
+=======
+>>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
   const [designData, setDesignData] = useState({});
   const [designLogs, setDesignLogs] = useState([]);
   const [cadModelPaths, setCadModelPaths] = useState({});

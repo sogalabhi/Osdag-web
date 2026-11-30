@@ -35,9 +35,13 @@ const buildInitialModalDynamicSrc = (config) =>
   }, {});
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 const NO_LISTS = {};
 
 export const useModuleForm = (moduleConfig, moduleData) => {
+=======
+export const useModuleForm = (moduleConfig, moduleData, { onStateLoaded } = {}) => {
+>>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
 =======
 export const useModuleForm = (moduleConfig, moduleData, { onStateLoaded } = {}) => {
 >>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)

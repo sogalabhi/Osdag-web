@@ -146,9 +146,12 @@ describe("useProjectLoader opening a project", () => {
     expect(view.service.getProject).toHaveBeenCalledWith("5", expect.objectContaining({ signal: expect.any(AbortSignal) }));
     expect(view.result.current.inputs).toMatchObject({ load_shear: "222", bolt_diameter: ["12", "16"] });
 <<<<<<< HEAD
+<<<<<<< HEAD
     expect(view.result.current.inputs.connectivity).toBe("Column Web-Beam Web");
     expect(view.spies.loadSavedOutputs).toHaveBeenCalledWith(OUTPUTS);
 =======
+=======
+>>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
     expect(view.result.current.extraState.selectedOption).toBe("Column Web-Beam Web");
     expect(view.spies.onLoaded).toHaveBeenCalledTimes(1);
     const [token, state] = view.spies.onLoaded.mock.calls[0];
@@ -159,6 +162,9 @@ describe("useProjectLoader opening a project", () => {
       allSelected: expect.any(Object),
       extraState: expect.any(Object),
     });
+<<<<<<< HEAD
+>>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
+=======
 >>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
     expect(view.spies.resetCalls).not.toHaveBeenCalled();
   });
@@ -192,8 +198,13 @@ describe("useProjectLoader opening a project", () => {
     expect(view.result.current.selectedItems.bolt_diameter).toEqual(["12", "16"]);
   });
 
+<<<<<<< HEAD
   it("auto-designs an input-only project without saved outputs", async () => {
     const view = mount({ projectId: "5", service: { getProject: vi.fn(async () => project(SAVED)) } });
+=======
+  it("still auto-designs a project whose saved outputs are empty", async () => {
+    const view = mount({ projectId: "5", service: { getProject: vi.fn(async () => project(SAVED, null)) } });
+>>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
     await waitFor(() => expect(view.result.current.inputs.material).toBe("E 300 (Fe 440)"));
     expect(view.spies.onLoaded).toHaveBeenCalledTimes(1);
   });
