@@ -24,18 +24,18 @@ from osdag_core.design_type.main import Main
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures" / "design_inputs"
 FIN_PLATE = ("shear-connection", "fin-plate", "shear_connection__fin_plate", "osi-fin1")
-FIN_PLATE_SECTIONS = {"Model", "Beam", "Column", "Plate", "Bolt", "Weld"}
+FIN_PLATE_SECTIONS = {"Model", "Beam", "Column", "Plate"}
 
 
 def fixture_inputs(directory, name):
     return json.loads((FIXTURES_DIR / directory / f"{name}.json").read_text(encoding="utf-8"))["inputs"]
 
 
-def run_task(module_name, submodule_slug, inputs, task_id=None):
-    result = run_design_calculation_task.apply(
-        kwargs={"module_name": module_name, "submodule_slug": submodule_slug, "inputs": inputs},
-        task_id=task_id,
-    )
+def run_task(module_name, submodule_slug, inputs, task_id=None, sections=None):
+    kwargs = {"module_name": module_name, "submodule_slug": submodule_slug, "inputs": inputs}
+    if sections is not None:
+        kwargs["sections"] = sections
+    result = run_design_calculation_task.apply(kwargs=kwargs, task_id=task_id)
     return result.get()
 
 
@@ -84,6 +84,9 @@ class RealDesignTests(SimpleTestCase):
         module_name, slug, directory, name = FIN_PLATE
         with CountingMain() as counter:
             result = run_task(module_name, slug, fixture_inputs(directory, name))
+        self.assertTrue(result["success"])
+        self.assertTrue(result["data"])
+        self.assertIsInstance(result["logs"], list)
         self.assertTrue(result["design_status"])
         self.assertEqual(counter.count, 1)
         self.assertEqual(set(result["files"]), FIN_PLATE_SECTIONS)
@@ -136,6 +139,35 @@ class RealDesignTests(SimpleTestCase):
         self.assertEqual(result["files"], {})
         self.assertEqual(result["hover_dict"], {})
 
+    def test_struts_bolted_builds_the_plate_section_the_ui_offers(self):
+        result = run_task(
+            "compression-member", "struts-bolted",
+            fixture_inputs("compression_member__struts_bolted", "defaults-all"),
+            sections=["Model", "Member", "Plate"],
+        )
+        self.assertTrue(result.get("design_status"))
+        self.assertNotIn("cad_error", result)
+        for section in ("Model", "Member", "Plate"):
+            self.assertIn(section, result["files"])
+
+    def test_tension_builds_no_endplate_section(self):
+        result = run_task(
+            "tension-member", "bolted",
+            fixture_inputs("tension_member__bolted", "defaults-all"),
+            sections=["Model", "Member", "Plate"],
+        )
+        self.assertNotIn("Endplate", result["files"])
+        self.assertFalse(any(w.get("section") == "Endplate" for w in result["warnings"]))
+
+    def test_result_names_the_run_and_every_section_is_stored_under_that_name(self):
+        module_name, slug, directory, name = FIN_PLATE
+        task_id = str(uuid.uuid4())
+        result = run_task(module_name, slug, fixture_inputs(directory, name), task_id=task_id)
+        self.assertEqual(result["request_id"], task_id)
+        for section in FIN_PLATE_SECTIONS:
+            stored = Path.cwd() / "file_storage" / "cad_models" / f"{task_id}_{section}.brep"
+            self.assertTrue(stored.is_file(), stored)
+
 
 class StubbedServiceTests(SimpleTestCase):
     def setUp(self):
@@ -164,6 +196,12 @@ class StubbedServiceTests(SimpleTestCase):
         self.assertEqual(result["hover_dict"], cad["hover_dict"])
         self.assertEqual(result["warnings"], cad["warnings"])
 
+    def test_client_sections_override_the_defaults(self):
+        cad = {"files": {"Model": "data:x"}, "hover_dict": {}, "warnings": []}
+        with patch.object(cad_helpers, "generate_cad_models", return_value=cad) as generate:
+            run_task("shear-connection", "fin-plate", {}, sections=["Model", "Plate"])
+        self.assertEqual(generate.call_args.kwargs["sections"], ["Model", "Plate"])
+
     def test_unsafe_design_builds_no_cad(self):
         FakeService.design_status = False
         with patch.object(cad_helpers, "generate_cad_models") as generate:
@@ -179,6 +217,15 @@ class StubbedServiceTests(SimpleTestCase):
         generate.assert_not_called()
         self.assertFalse(result["success"])
         self.assertEqual(result["files"], {})
+
+    def test_calculation_exception_returns_generic_error_and_builds_no_cad(self):
+        with patch.object(FakeService, "calculate", side_effect=RuntimeError("solver failed")), \
+                patch.object(cad_helpers, "generate_cad_models") as generate:
+            result = run_task("shear-connection", "fin-plate", {})
+        generate.assert_not_called()
+        self.assertFalse(result["success"])
+        self.assertEqual(result["error"], tasks.INTERNAL_ERROR_MESSAGE)
+        self.assertEqual(result["data"], {})
 
 
 class EarlyMessageTests(SimpleTestCase):

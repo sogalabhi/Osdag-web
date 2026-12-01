@@ -7,9 +7,11 @@ import { useEngineeringService } from "./useEngineeringService";
 import { useModuleData } from "./useModuleData";
 import { useModuleForm } from "./useModuleForm";
 import { useDesignSubmission } from "./useDesignSubmission";
+import { useAutoDesign } from "./useAutoDesign";
 import { useNavigationGuard } from "./useNavigationGuard";
 import { useDependentData } from "./useDependentData";
 import { useDesignReport } from "./useDesignReport";
+import { downloadRawOutputsCsv } from "../utils/groupedCsvExport";
 
 /**
  * useEngineeringModule Hook
@@ -32,7 +34,6 @@ import { useDesignReport } from "./useDesignReport";
  * @param {Array} moduleConfig.selectionConfig - Selection configuration array
  * @param {Function} moduleConfig.validateInputs - Input validation function
  * @param {Function} moduleConfig.buildSubmissionParams - Parameter building function
- * @param {number|null} projectId - Current project ID (optional)
  * 
  * @returns {Object} State and action functions
  * @returns {Array} returns.beamList - List of beam sections
@@ -87,13 +88,18 @@ export const useEngineeringModule = (moduleConfig) => {
     clearDesignResults: clearDesignResultsState,
     screenshotTrigger,
     setScreenshotTrigger,
-    loadSavedOutputs,
     loadOutputs,
     loadCadModel,
     fieldErrors,
     prefErrors,
     clearFieldError,
   } = useDesignSubmission(service, moduleConfig);
+
+  const runAutoDesign = useAutoDesign({
+    submitDesign,
+    clearDesignResults: clearDesignResultsState,
+    moduleData,
+  });
 
   const {
     inputs,
@@ -122,7 +128,7 @@ export const useEngineeringModule = (moduleConfig) => {
     updateSelectedItems,
     toggleAllSelected,
     resetFormState,
-  } = useModuleForm(moduleConfig, moduleData);
+  } = useModuleForm(moduleConfig, moduleData, { onStateLoaded: runAutoDesign });
 
   useDesignPrefSync({
     moduleConfig,
@@ -171,8 +177,6 @@ export const useEngineeringModule = (moduleConfig) => {
     const mergedInputs = { ...inputs, ...(designPrefOverrides || {}) };
     await submitDesign({
       inputs: mergedInputs,
-      dockInputs: inputs,
-      designPrefOverrides,
       selectionStates,
       allSelected,
       moduleData,
@@ -206,18 +210,25 @@ export const useEngineeringModule = (moduleConfig) => {
       message.error(validationResult.message);
       return;
     }
+    if (!rawCsvData || Object.keys(rawCsvData).length === 0) {
+      message.warning("No design outputs available. Run the design first.");
+      return;
+    }
 
-    const data = moduleConfig.buildSubmissionParams(
+    // The unified design result is the source: raw_csv was built from the solved module
+    // during the design task, so exporting it never recalculates the design.
+    const inputsDict = moduleConfig.buildSubmissionParams(
       inputs,
       allSelected,
       moduleData,
       extraState
     );
-
-    const csvResult = await service.exportToCSV(data);
-    if (!csvResult.success) {
-      message.error(csvResult.error || "Failed to export CSV");
-    }
+    const moduleId = moduleConfig?.designType || inputs?.module || moduleConfig?.cameraKey;
+    downloadRawOutputsCsv({
+      inputsDict,
+      rawCsvData,
+      filename: `${moduleId}_Outputs.csv`,
+    });
   };
 
   const clearDesignResults = () => {
@@ -280,6 +291,7 @@ export const useEngineeringModule = (moduleConfig) => {
       status,
       setStatus,
       cadModelPaths: cadData?.paths,
+      cadRequestId: cadData?.requestId,
       renderBoolean,
       modelKey,
       screenshotTrigger,
@@ -293,11 +305,11 @@ export const useEngineeringModule = (moduleConfig) => {
     // 5. Actions / Handlers
     actions: {
       handleSubmit,
+      runAutoDesign,
       handleQuitClick,
       performReset,
       saveOutput,
       clearDesignResults,
-      loadSavedOutputs,
       loadOutputs,
       loadCadModel,
       service,
