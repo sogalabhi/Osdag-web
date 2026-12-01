@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLocation, useParams } from "react-router";
 import { message } from "antd";
 <<<<<<< HEAD
+<<<<<<< HEAD
 import { toDesignDictionary } from "../utils/osiSave";
 import { mapServerFieldErrors } from "../utils/fieldErrors";
 import { validateFormFields } from "../utils/validation";
@@ -16,6 +17,10 @@ import { useLocation, useParams } from "react-router";
 >>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
 import { message } from "antd";
 >>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
+=======
+import { mapServerFieldErrors } from "../utils/fieldErrors";
+import { validateFormFields } from "../utils/validation";
+>>>>>>> 2efbeba13 (fix: resolve merge conflicts and clean up documentation and code structure)
 
 /**
  * Status state machine types
@@ -93,8 +98,6 @@ export const useDesignSubmission = (service, moduleConfig) => {
     error: null
   });
 
-<<<<<<< HEAD
-<<<<<<< HEAD
   // Errors tied to a form field ({ field: message }) and to Additional Inputs rows
   // ([{ coreKey, field, message, tabId }]); the page shows them next to the inputs.
   const [fieldErrors, setFieldErrors] = useState({});
@@ -122,6 +125,7 @@ export const useDesignSubmission = (service, moduleConfig) => {
     setLoading(false);
     message.error(toast);
   };
+<<<<<<< HEAD
 
   // Cleanup/Flush pending save on unmount
   useEffect(() => {
@@ -143,6 +147,8 @@ export const useDesignSubmission = (service, moduleConfig) => {
 >>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
 =======
 >>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
+=======
+>>>>>>> 2efbeba13 (fix: resolve merge conflicts and clean up documentation and code structure)
   const submitDesign = async ({
     inputs,
     selectionStates,
