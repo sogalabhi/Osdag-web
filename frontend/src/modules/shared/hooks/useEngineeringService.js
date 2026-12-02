@@ -113,12 +113,12 @@ export const useEngineeringService = () => {
   }, []);
 
   /**
-   * Export CAD in requested format using module inputs.
+   * Export CAD in requested format, reusing the design run's stored model when given.
    */
   const exportCADModel = useCallback(
-    async (moduleId, inputValues, format, section = "Model") => {
+    async (moduleId, inputValues, format, section = "Model", requestId = null) => {
       try {
-        return await dsExportCad(moduleId, inputValues, format, section);
+        return await dsExportCad(moduleId, inputValues, format, section, requestId);
       } catch (error) {
         return { success: false, error: error.message };
       }
@@ -152,29 +152,6 @@ export const useEngineeringService = () => {
     }
   }, [apiCall]);
 
-  /**
-   * Update project
-   * @param {number} projectId - Project ID
-   * @param {Object} data - Project data to update
-   * @returns {Promise<{success: boolean, error?: string}>}
-   */
-  const updateProject = useCallback(async (projectId, data) => {
-    try {
-      const response = await apiCall(PROJECTS.detail(projectId), {
-        method: 'PUT',
-        body: JSON.stringify(data),
-      });
-
-      const result = await response.json();
-      if (result.success) {
-        return { success: true };
-      } else {
-        return { success: false, error: result.error || 'Failed to update project' };
-      }
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  }, [apiCall]);
 
   // ===================================================================
   // 5. OSI FILES - OSI file generation
@@ -308,7 +285,6 @@ export const useEngineeringService = () => {
 
     // Projects
     getProject,
-    updateProject,
 
     // OSI Files
     saveOSIFromInputs,
