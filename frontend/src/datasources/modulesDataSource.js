@@ -46,6 +46,7 @@ export async function fetchOutputLayout(moduleKey) {
  * model yet) as soon as it is ready, if the client is connected in time. The returned
  * `body` always has everything.
  *
+<<<<<<< HEAD
  * `sections` is the module config's `cadOptions`: the CAD sections the design task builds.
 <<<<<<< HEAD
 <<<<<<< HEAD
@@ -67,6 +68,14 @@ export async function createDesign(moduleKey, inputs, { onDesignReady, sections,
   if (sections) payload.sections = sections;
 <<<<<<< HEAD
 <<<<<<< HEAD
+=======
+ * `project_id` is the saved project whose inputs the backend should update on submission.
+ */
+export async function createDesign(moduleKey, inputs, { onDesignReady, project_id } = {}) {
+  const slug = getModuleSlug(moduleKey);
+  const url = MODULES.design(slug);
+  const payload = { inputs };
+>>>>>>> 14b91af6b (Refactor CAD generation process and update related documentation)
   if (project_id != null) payload.project_id = project_id;
 =======
 >>>>>>> 6b344a47e (clean up section naming and remove legacy endpoints)

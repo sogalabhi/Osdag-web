@@ -262,12 +262,15 @@ export const useDesignSubmission = (service, moduleConfig) => {
     };
 
     try {
-      // One request calculates the design and builds its 3D model. The config's cadOptions
-      // are sent as the sections to build, so the frontend list is the one that matters.
+      // One request calculates the design and builds its 3D model. The backend owns the
+      // build list; the config's cadOptions only drives the viewer's buttons.
       const designResult = await service.createDesign(moduleConfig.designType, param, {
+<<<<<<< HEAD
         sections: moduleConfig.cadOptions,
 <<<<<<< HEAD
 <<<<<<< HEAD
+=======
+>>>>>>> 14b91af6b (Refactor CAD generation process and update related documentation)
         // The backend saves the submitted inputs for an owned project; no delayed client save.
         ...(projectId ? { project_id: projectId } : {}),
 =======
