@@ -219,6 +219,23 @@ describe("a safe design", () => {
     expect(updateProject).not.toHaveBeenCalled();
   });
 
+  it("sends the design dictionary for the project, with the Additional Inputs the request leaves out", async () => {
+    const lapWelded = MODULES.find((m) => m.config.designType === "Lap Joint Welded Connection");
+    const createDesign = vi.fn(async () => ok(safeBody()));
+    const view = setup({ createDesign }, { module: lapWelded, projectId: "5" });
+    await view.submit({ designPrefOverrides: { weld_fab: "Field weld" } });
+    const [, request, options] = createDesign.mock.calls[0];
+    expect(request).not.toHaveProperty("Weld.Fab");
+    expect(options.project_inputs).toMatchObject({ "Weld.Fab": "Field weld" });
+  });
+
+  it("warns when the backend could not save the project", async () => {
+    const body = safeBody({ project_saved: false, project_error: "An unexpected error occurred." });
+    const view = setup({ createDesign: async () => ok(body) }, { projectId: "5" });
+    await view.submit();
+    expect(message.warning).toHaveBeenCalledWith("The project was not saved: An unexpected error occurred.");
+  });
+
   it("leaves the project alone when asked to design without saving (the design after a load)", async () => {
     const createDesign = vi.fn(async () => ok(safeBody()));
     const view = setup({ createDesign }, { projectId: "5" });

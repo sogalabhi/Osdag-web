@@ -51,7 +51,7 @@ sequenceDiagram
     participant T as run_design_calculation_task
     participant WS as task WebSocket
 
-    UI->>API: inputs + project_id
+    UI->>API: inputs (+ project_id, project_inputs)
     API->>API: validate inputs, save owned project inputs
     API->>Q: enqueue one design+CAD task
     Q->>T: run once

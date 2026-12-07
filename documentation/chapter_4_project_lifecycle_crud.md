@@ -26,7 +26,7 @@ sequenceDiagram
 The relational state of a user project is managed in the `Project` model in [models.py](../backend/apps/core/models.py). 
 
 ### The `inputs_json` Schema
-`inputs_json` holds the **design dictionary**: one flat `{ core key: value }` object with the same content as the module's desktop `.osi` file (chapter 5) and the core keys the design request carries (`Bolt.Diameter`, `Material`, `Detailing.Gap`, `Module`, ...). It has no `{dock, pref}` split, no `Pref.` prefix and no web field names. It contains the module's inputs (with "All" lists written out in full) and the Additional Inputs carried by the request. Project creation and `.osi` export build that dictionary with `toDesignDictionary` ([osiSave.js](../frontend/src/modules/shared/utils/osiSave.js)); a design run sends `buildSubmissionParams(inputs, ...)` directly and the backend saves that payload as `inputs_json`. The frontend reads the dictionary back with `fromDesignDictionary` through `loadStateFromOsi`. The `module` and `submodule` columns hold the parent module and the module id; the dictionary also carries the module name under `Module`.
+`inputs_json` holds the **design dictionary**: one flat `{ core key: value }` object with the same content as the module's desktop `.osi` file (chapter 5) and the core keys the design request carries (`Bolt.Diameter`, `Material`, `Detailing.Gap`, `Module`, ...). It has no `{dock, pref}` split, no `Pref.` prefix and no web field names. It contains the module's inputs (with "All" lists written out in full) and the Additional Inputs carried by the request. Project creation, `.osi` export and the Design button all build that dictionary with `toDesignDictionary` ([osiSave.js](../frontend/src/modules/shared/utils/osiSave.js)). The Design button sends it as `project_inputs` next to the request, and the backend saves it as `inputs_json`; it adds to the request the Additional Inputs the request leaves out. The frontend reads the dictionary back with `fromDesignDictionary` through `loadStateFromOsi`. The `module` and `submodule` columns hold the parent module and the module id; the dictionary also carries the module name under `Module`.
 
 Projects saved before this shape (form state keyed by web field names) are cleared by migration `0018_clear_field_state_project_inputs`: their `inputs_json` becomes null. Migration `0019_remove_osi_file_and_saved_outputs` dropped the old `OsiFile` table and the `Project.outputs_json` field; projects now store inputs only. The GDPR export (`export_data_api.py`) writes `inputs_json` as stored and does not depend on its shape.
 
@@ -66,7 +66,7 @@ Project management endpoints are implemented in [project_api.py](../backend/apps
 ### 3. Retrieve Project Details (`GET /api/projects/<id>/`)
 * **Endpoint:** `GET /api/projects/<id>/`
 * **Permissions:** Authenticated Owner only.
-* **Behavior:** Validates that the requesting user's email matches the project's `user_email`. Returns project metadata and `inputs_json`. The frontend applies the inputs, then immediately submits the unified design once; the fresh result supplies outputs, logs, status, CAD files and hover text.
+* **Behavior:** Validates that the requesting user's email matches the project's `user_email`. Returns project metadata and `inputs_json`. The frontend applies the inputs, then immediately submits the unified design once, without saving it back to the project; the fresh result supplies outputs, logs, status, CAD files and hover text.
 
 ### 4. Update / Save Project (`PUT /api/projects/<id>/`)
 * **Endpoint:** `PUT /api/projects/<id>/`
@@ -84,8 +84,8 @@ Project management endpoints are implemented in [project_api.py](../backend/apps
 
 The design request itself persists the project inputs; the browser no longer waits before saving:
 
-1. **Input Submission:** `useDesignSubmission` reads the active project's id from the route and passes it as `project_id` on the design request, alongside the core-keyed `inputs` built by `buildSubmissionParams`.
-2. **Backend Save:** `trigger_async_design` validates the id and calls `handle_design_request`, which invokes `save_to_project(project_id, user_email, inputs)` in [module_helpers.py](../backend/apps/core/utils/module_helpers.py) **before** queueing the Celery task. The save writes only `inputs_json` and verifies ownership with `Project.objects.get(id=..., user_email=...)`.
+1. **Input Submission:** `useDesignSubmission` reads the active project's id from the route and, when the user clicks Design, passes `project_id` and `project_inputs` (the design dictionary) on the design request, alongside the core-keyed `inputs` built by `buildSubmissionParams`. The design that runs after a project or an `.osi` file is loaded sends neither, so loading never changes a project.
+2. **Backend Save:** `trigger_async_design` validates the id and calls `handle_design_request`, which invokes `save_to_project(project_id, user_email, project_inputs)` in [module_helpers.py](../backend/apps/core/utils/module_helpers.py) **before** queueing the Celery task. The save writes only `inputs_json` and verifies ownership with `Project.objects.get(id=..., user_email=...)`.
 3. **Failure Handling:** A malformed id is a 400, an unknown project or one owned by another user is a 404, and a signed-in user with no email is a 403 — none of these enqueue a design. For a guest request, `handle_design_request` does not save and `trigger_async_design` clears the project id before task arguments are created.
 4. **No Client Timer:** There is no delayed `updateProject` PUT and no unmount flush. Browser navigation cannot lose inputs because the save happened when the design was submitted. Results are returned by design execution and are not written to the project.
 

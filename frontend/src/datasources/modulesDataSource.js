@@ -46,13 +46,17 @@ export async function fetchOutputLayout(moduleKey) {
  * model yet) as soon as it is ready, if the client is connected in time. The returned
  * `body` always has everything.
  *
- * `project_id` is the saved project whose inputs the backend should update on submission.
+ * `project_id` is the saved project the backend should update on submission, and
+ * `project_inputs` the design dictionary to save in it.
  */
-export async function createDesign(moduleKey, inputs, { onDesignReady, project_id } = {}) {
+export async function createDesign(moduleKey, inputs, { onDesignReady, project_id, project_inputs } = {}) {
   const slug = getModuleSlug(moduleKey);
   const url = MODULES.design(slug);
   const payload = { inputs };
-  if (project_id != null) payload.project_id = project_id;
+  if (project_id != null) {
+    payload.project_id = project_id;
+    payload.project_inputs = project_inputs;
+  }
   const res = await apiClient(url, {
     method: "POST",
     body: JSON.stringify(payload),
@@ -79,7 +83,7 @@ export async function createDesign(moduleKey, inputs, { onDesignReady, project_i
       });
       return { status: 200, body: withProjectInfo(taskResult) };
     } catch (err) {
-      return { status: 400, body: { success: false, error: err.message } };
+      return { status: 400, body: withProjectInfo({ success: false, error: err.message }) };
     }
   }
 

@@ -19,9 +19,9 @@ class FakeService:
 INPUTS = {"Bolt.Diameter": ["20"], "Module": "Fin Plate Connection"}
 
 
-def request_with(user_email=None, project_id=None, user_id=1, authenticated=True):
+def request_with(user_email=None, project_id=None, user_id=1, authenticated=True, **extra):
     user = SimpleNamespace(is_authenticated=authenticated, email=user_email, id=user_id)
-    data = {"inputs": INPUTS}
+    data = {"inputs": INPUTS, **extra}
     if project_id is not None:
         data["project_id"] = project_id
     return SimpleNamespace(data=data, user=user)
@@ -55,6 +55,26 @@ class DesignProjectSaveTests(TestCase):
         self.assertEqual(saved.inputs_json, INPUTS)
         self.assertEqual(delay.call_args.kwargs["project_id"], saved.id)
         self.assertEqual(delay.call_args.kwargs["user_email"], "owner@example.com")
+
+    def test_the_project_dictionary_is_saved_and_the_design_runs_the_request(self):
+        saved = project()
+        dictionary = {**INPUTS, "Weld.Fab": "Shop Weld"}
+        response, delay = submit(request_with("owner@example.com", saved.id, project_inputs=dictionary))
+
+        self.assertEqual(response.status_code, 202)
+        saved.refresh_from_db()
+        self.assertEqual(saved.inputs_json, dictionary)
+        self.assertEqual(delay.call_args.kwargs["inputs"], INPUTS)
+
+    def test_project_inputs_that_are_not_a_dictionary_are_a_bad_request(self):
+        saved = project(inputs={"Bolt.Diameter": ["12"]})
+        for bad in ("text", ["a"], {}, 1):
+            with self.subTest(project_inputs=bad):
+                response, delay = submit(request_with("owner@example.com", saved.id, project_inputs=bad))
+                self.assertEqual(response.status_code, 400)
+                delay.assert_not_called()
+        saved.refresh_from_db()
+        self.assertEqual(saved.inputs_json, {"Bolt.Diameter": ["12"]})
 
     def test_another_users_project_is_rejected_without_a_task_or_write(self):
         saved = project(owner="someone-else@example.com", inputs={"Bolt.Diameter": ["12"]})

@@ -127,7 +127,7 @@ When a user uploads a `.osi` file using the **Load Input** option:
 ### 2. Frontend Configuration Normalizer & Hydrator (Frontend)
 Once the backend returns the parsed dictionary:
 * **Client-Side Key Resolution:** The frontend uses each module's declared `coreKeys` (in the `*Config.js` files, read by `designDictionary.js`) to map the parsed core keys onto the form fields and normalise standard dropdown inputs.
-* This separates concerns: the backend performs raw file format deserialization, while the frontend handles visual form binding, default values, and interface state hydration. Once hydration is complete, `useAutoDesign` submits the parsed state through the normal `submitDesign` pipeline exactly once (the same path used after reopening a saved project), so outputs, logs, status, CAD files and hover data come from the unified design result.
+* This separates concerns: the backend performs raw file format deserialization, while the frontend handles visual form binding, default values, and interface state hydration. Once the loaded values are in the form, `useAutoDesign` runs the Design button's handler exactly once (the same path used after reopening a saved project), so outputs, logs, status, CAD files and hover data come from the unified design result. This design does not write to the open project.
 
 ---
 

@@ -201,6 +201,17 @@ def trigger_async_design(module_name: str, submodule_slug: str, ServiceClass, re
     if project_error is not None:
         return project_error
 
+    # What a project saves: the design dictionary, which holds more than the design request.
+    project_inputs = request.data.get('project_inputs')
+    if project_inputs is not None and not (isinstance(project_inputs, dict) and project_inputs):
+        return error_response(
+            'bad_request',
+            'project_inputs must be a non-empty object',
+            status.HTTP_400_BAD_REQUEST,
+            fields={'project_inputs': 'Expected the design dictionary of the project'},
+            success=False,
+        )
+
     # A bad request is a 400 here, with every bad key in `fields`, not a failed task later.
     input_model = getattr(ServiceClass, 'input_model', None)
     if input_model is not None:
@@ -213,7 +224,7 @@ def trigger_async_design(module_name: str, submodule_slug: str, ServiceClass, re
 
     context = handle_design_request(
         request=request,
-        inputs=inputs,
+        inputs=project_inputs or inputs,
         project_id=project_id,
         submodule_slug=submodule_slug,
         module_name=module_name

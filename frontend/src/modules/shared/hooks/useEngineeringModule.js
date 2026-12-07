@@ -176,6 +176,8 @@ export const useEngineeringModule = (moduleConfig) => {
     await submitDesign({
       saveToProject,
       inputs: mergedInputs,
+      dockInputs: inputs,
+      designPrefOverrides,
       selectionStates,
       allSelected,
       moduleData,

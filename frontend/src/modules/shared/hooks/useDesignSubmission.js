@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation, useParams } from "react-router";
 import { message } from "antd";
+import { toDesignDictionary } from "../utils/osiSave";
 import { mapServerFieldErrors } from "../utils/fieldErrors";
 import { validateFormFields } from "../utils/validation";
 
@@ -100,6 +101,8 @@ export const useDesignSubmission = (service, moduleConfig) => {
   const submitDesign = async ({
     saveToProject = true,
     inputs,
+    dockInputs = null,
+    designPrefOverrides = null,
     selectionStates,
     allSelected,
     moduleData,
@@ -210,18 +213,36 @@ export const useDesignSubmission = (service, moduleConfig) => {
       });
     };
 
+    // The backend saves an owned project when it accepts the design. A saved project holds the
+    // design dictionary, which carries more than the request: the Additional Inputs it leaves out.
+    const projectSave = projectId && saveToProject
+      ? {
+          project_id: projectId,
+          project_inputs: toDesignDictionary({
+            moduleConfig,
+            inputs: dockInputs || inputs,
+            allSelected,
+            contextData: lists,
+            extraState,
+            designPrefOverrides,
+          }),
+        }
+      : {};
+
     try {
       // One request calculates the design and builds its 3D model. The backend owns the
       // build list; the config's cadOptions only drives the viewer's buttons.
       const designResult = await service.createDesign(moduleConfig.designType, param, {
-        // The backend saves the submitted inputs for an owned project; no delayed client save.
-        ...(projectId && saveToProject ? { project_id: projectId } : {}),
+        ...projectSave,
         onDesignReady: (earlyBody) => {
           if (earlyBody?.success === false || !earlyBody?.data) return;
           showDesign(earlyBody);
         },
       });
       const designBody = designResult?.body;
+      if (designBody?.project_saved === false) {
+        message.warning(`The project was not saved: ${designBody.project_error || "please try again"}`);
+      }
       const designSuccess =
         (designResult?.status === 200 || designResult?.status === 201) &&
         designBody?.success !== false &&
