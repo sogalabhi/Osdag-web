@@ -34,7 +34,8 @@ import {
   fetchDesignPrefDefaults,
   fetchDesignPrefSync,
 } from "../../../datasources/modulesDataSource";
-import { buildPrefDraft, findEmptyPrefField } from "../utils/designPrefValidation";
+import { buildPrefDraft, findEmptyPrefField, prefsChanged } from "../utils/designPrefValidation";
+import { UI_STRINGS } from "../../../constants/UIStrings";
 import { keepShownSections, withFormDefaults } from "../utils/prefDefaults";
 
 import {
@@ -73,6 +74,7 @@ const DesignPrefSections = ({
   moduleLists,
   onRefetchModuleOptions,
   prefErrors = [],
+  onDirtyChange,
 }) => {
   const { user, loading: authLoading } = useAuth();
   const isGuest = authLoading || !user;
@@ -99,6 +101,13 @@ const DesignPrefSections = ({
   const [designPrefInputs, setDesignPrefInputs] = useState(() =>
     designPrefConfig.getInitialPrefs({ ...inputs, ...(designPrefOverrides || {}) }, module)
   );
+  // The values the dialog last showed or saved; the dialog has unsaved changes when it holds others.
+  const [savedPrefInputs, setSavedPrefInputs] = useState(designPrefInputs);
+  const hasUnsavedChanges = prefsChanged(designPrefInputs, savedPrefInputs);
+  useEffect(() => {
+    onDirtyChange?.(hasUnsavedChanges);
+  }, [hasUnsavedChanges, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const [sectionDetails, setSectionDetails] = useState({ supporting: {}, supported: {} });
   // The section shown on the Angle or Channel tab that is not the dock's own, by tab.
   const [otherTabDetails, setOtherTabDetails] = useState({});
@@ -153,7 +162,9 @@ const DesignPrefSections = ({
     if (!snap?.resolved_inputs) return;
     applyDesignPrefSyncBundle({ material_details: snap.material_details || {} });
     setSectionDetails(snap.section_details || { supporting: {}, supported: {} });
-    setDesignPrefInputs(designPrefConfig.getInitialPrefs(snap.resolved_inputs, module));
+    const prefs = designPrefConfig.getInitialPrefs(snap.resolved_inputs, module);
+    setDesignPrefInputs(prefs);
+    setSavedPrefInputs(prefs);
     setDesignPrefOverrides?.(toStoredPrefOverrides(snap.resolved_inputs));
   }, [
     applyDesignPrefSyncBundle,
@@ -169,7 +180,9 @@ const DesignPrefSections = ({
     (data) => {
       const resolvedInputs = data.resolved_inputs || {};
       applyDesignPrefSyncBundle({ material_details: data.material_details });
-      setDesignPrefInputs(designPrefConfig.getInitialPrefs(resolvedInputs, module));
+      const prefs = designPrefConfig.getInitialPrefs(resolvedInputs, module);
+      setDesignPrefInputs(prefs);
+      setSavedPrefInputs(prefs);
       syncSnapshotRef.current = {
         resolved_inputs: resolvedInputs,
         material_details: data.material_details,
@@ -418,7 +431,9 @@ const DesignPrefSections = ({
         ? designPrefConfig.getDefaultPrefs({ ...inputsRef.current, ...answered }, module, answered)
         : {}
     );
-    setDesignPrefInputs(designPrefConfig.getInitialPrefs(mergedDefaults, module));
+    const defaultPrefs = designPrefConfig.getInitialPrefs(mergedDefaults, module);
+    setDesignPrefInputs(defaultPrefs);
+    setSavedPrefInputs(defaultPrefs);
     if (setDesignPrefOverrides) {
       skipMaterialRefresh.current = true;
       setDesignPrefOverrides(toStoredPrefOverrides(mergedDefaults));
@@ -805,7 +820,7 @@ const DesignPrefSections = ({
         </div>
       </Spin>
       <Modal
-        title="Save"
+        title={UI_STRINGS.SAVE_CHANGES}
         open={confirmationModal}
         onCancel={() => setConfirmationModal(false)}
         footer={[
@@ -816,11 +831,11 @@ const DesignPrefSections = ({
             No
           </Button>,
           <Button key="cancel" onClick={() => setConfirmationModal(false)}>
-            Cancel
+            {UI_STRINGS.CANCEL}
           </Button>,
         ]}
       >
-        Do you want to save the changes?
+        {UI_STRINGS.SAVE_CHANGES_MSG}
       </Modal>
     </div>
   );
