@@ -305,7 +305,7 @@ const Header = ({ setshowSideBar, active }) => {
       await downloadSectionCatalog(tableName);
     } catch (error) {
       console.error('Download error:', error);
-      alert('Failed to download file. Please try again.');
+      toast.error('Failed to download file. Please try again.');
     }
   };
 
@@ -316,13 +316,13 @@ const Header = ({ setshowSideBar, active }) => {
       const result = await importSectionXlsx(tableName, file);
 
       if (result.success) {
-        alert(`Import successful!\nInserted: ${result.data?.inserted || 0}\nIgnored: ${result.data?.ignored?.length || 0}\nRejected: ${result.data?.rejected?.length || 0}`);
+        toast.success(`Import successful. Inserted: ${result.data?.inserted || 0}, ignored: ${result.data?.ignored?.length || 0}, rejected: ${result.data?.rejected?.length || 0}`);
       } else {
-        alert(`Import failed: ${result.error || 'Unknown error'}`);
+        toast.error(`Import failed: ${result.error || 'Unknown error'}`);
       }
     } catch (error) {
       console.error('Import error:', error);
-      alert('Failed to import file. Please try again.');
+      toast.error('Failed to import file. Please try again.');
     }
   };
 
@@ -349,7 +349,7 @@ const Header = ({ setshowSideBar, active }) => {
             const data = await res.json();
 
             if (!res.ok || !data.success) {
-              alert(getErrorMessage(data, "Failed to import OSI file."));
+              toast.error(getErrorMessage(data, "Failed to import OSI file."));
               e.target.value = '';
               return;
             }
@@ -359,14 +359,14 @@ const Header = ({ setshowSideBar, active }) => {
             console.log("Detected Module Field:", moduleField);
 
             if (!moduleField || typeof moduleField !== 'string') {
-              alert('Unsupported or invalid OSI file: Module not found.');
+              toast.error('Unsupported or invalid OSI file: Module not found.');
               e.target.value = '';
               return;
             }
             const normalizedModule = moduleField.trim();
             const entry = findModule(normalizedModule);
             if (!entry) {
-              alert(`Unsupported module in OSI: ${normalizedModule}`);
+              toast.error(`Unsupported module in OSI: ${normalizedModule}`);
               e.target.value = '';
               return;
             }
@@ -377,7 +377,7 @@ const Header = ({ setshowSideBar, active }) => {
             navigate(entry.path);
           } catch (err) {
             console.error('Failed to import OSI:', err);
-            alert('Failed to import OSI. Please ensure the file is valid.');
+            toast.error('Failed to import OSI. Please ensure the file is valid.');
           } finally {
             if (e?.target) e.target.value = '';
           }

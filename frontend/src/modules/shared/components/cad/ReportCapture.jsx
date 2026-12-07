@@ -1,6 +1,7 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import * as THREE from "three";
+import { toast } from "react-toastify";
 import {
   computeSceneBoundingBox,
   distanceForFov,
@@ -36,7 +37,7 @@ async function saveImageWithDialog(canvas) {
       if (!format) return;
       const allowedFormats = ["png", "jpeg", "jpg", "bmp"];
       if (!allowedFormats.includes(format.toLowerCase())) {
-        alert("Invalid format. Please choose from: png, jpeg, jpg, bmp");
+        toast.error("Invalid format. Please choose from: png, jpeg, jpg, bmp");
         return;
       }
       const mimeTypes = { png: "image/png", jpeg: "image/jpeg", jpg: "image/jpeg", bmp: "image/bmp" };

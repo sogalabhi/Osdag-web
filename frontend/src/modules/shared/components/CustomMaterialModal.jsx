@@ -1,5 +1,6 @@
 import { useState, useEffect, useContext } from "react";
 import { Modal, Input, Button } from "antd";
+import { toast } from "react-toastify";
 import { ModuleContext } from "../../../context/ModuleState";
 import { isGuestUser } from "../../../utils/auth";
 
@@ -41,7 +42,7 @@ const CustomMaterialModal = ({
 
   const handleSubmit = async (inCache = true) => {
     if (!inputs.fy_20 || !inputs.fy_20_40 || !inputs.fy_40 || !inputs.fu) {
-      alert("Please fill the missing parameters.");
+      toast.warning("Please fill the missing parameters.");
       return;
     }
 
@@ -69,7 +70,7 @@ const CustomMaterialModal = ({
       ];
 
       if (presentItemsInCaches.length > 0) {
-        alert("The material is already present");
+        toast.info("The material is already present");
         setShowModal(false);
         setGrade("Cus____");
         setInputs({
@@ -84,7 +85,7 @@ const CustomMaterialModal = ({
       const newData = prevData ? [...prevData, customSectionData] : [customSectionData];
 
       localStorage.setItem(key, JSON.stringify(newData));
-      alert("Data added successfully");
+      toast.success("Data added successfully");
       setInputValues({ ...inputValues, [targetField]: grade });
 
       manageDesignPreferences("material_update", {
@@ -122,10 +123,10 @@ const CustomMaterialModal = ({
         materialData: result?.data?.data ?? result?.data ?? { Grade: grade, ...inputs },
       });
       onRefetchModuleOptions?.();
-      alert("Material added successfully.");
+      toast.success("Material added successfully.");
       return true;
     }
-    alert(result?.error || "Failed to add custom material.");
+    toast.error(result?.error || "Failed to add custom material.");
     return false;
   };
 
@@ -134,7 +135,7 @@ const CustomMaterialModal = ({
     for (const key of keys) {
       const value = vals[key];
       if (value && isNaN(value)) {
-        alert("Invalid input. Please enter a valid number.");
+        toast.error("Invalid input. Please enter a valid number.");
         return false;
       }
     }

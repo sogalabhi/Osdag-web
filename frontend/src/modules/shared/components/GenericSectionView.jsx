@@ -1,6 +1,7 @@
 import { useContext, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { ModuleContext } from "../../../context/ModuleState";
 import { Input, Select } from "antd";
+import { toast } from "react-toastify";
 import { STEEL_CONSTANTS, UNIT_LABELS } from "../constants/engineering";
 import CustomMaterialModal from "./CustomMaterialModal";
 import SectionTabToolbar from "./SectionTabToolbar";
@@ -174,7 +175,7 @@ const GenericSectionView = ({
   const handleAddSection = async () => {
     const designationToAdd = newDesignation.trim();
     if (!designationToAdd) {
-      alert("Please fill all the missing parameters!");
+      toast.warning("Please fill all the missing parameters!");
       return;
     }
     const requiredKeys = [
@@ -185,7 +186,7 @@ const GenericSectionView = ({
 
     for (const key of requiredKeys) {
       if (editableData[key] === undefined || editableData[key] === null || editableData[key] === "") {
-        alert("Please fill all the missing parameters!");
+        toast.warning("Please fill all the missing parameters!");
         return;
       }
     }
@@ -209,16 +210,16 @@ const GenericSectionView = ({
       setDetailsFromDb(true);
       onDesignationChange?.(designationToAdd);
       if (visible) {
-        alert("Data is added successfully to the database!");
+        toast.success("Data is added successfully to the database!");
       } else {
-        alert("Section saved. Dropdown sync is in progress, please reopen the list.");
+        toast.info("Section saved. Dropdown sync is in progress, please reopen the list.");
       }
     } catch (e) {
       const msg = e?.message || "";
       if (msg.includes("400") || msg.toLowerCase().includes("duplicate") || msg.toLowerCase().includes("unique")) {
-        alert("Designation already exists in the database!");
+        toast.error("Designation already exists in the database!");
       } else {
-        alert(msg || "Failed to add section.");
+        toast.error(msg || "Failed to add section.");
       }
     }
   };
