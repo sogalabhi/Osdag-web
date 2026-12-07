@@ -10,6 +10,7 @@ import trussIcon from '../../assets/homepage/truss.svg';
 import frame2dIcon from '../../assets/homepage/2d_frame.svg';
 import frame3dIcon from '../../assets/homepage/3d_frame.svg';
 import { Link, useParams } from "react-router";
+import { toast } from 'react-toastify';
 import { APP_METADATA } from "../../constants/metadata";
 const Sidebar = ({ setshowSideBar, active }) => {
   const navigationItems = [
@@ -139,7 +140,7 @@ const Sidebar = ({ setshowSideBar, active }) => {
                 if (comingSoon) {
                   event.preventDefault();
                   event.stopPropagation();
-                  alert('Module under development');
+                  toast.info('Module under development');
                   return;
                 }
                 handleCloseSidebar();

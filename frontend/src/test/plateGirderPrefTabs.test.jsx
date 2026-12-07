@@ -12,6 +12,8 @@ import { describe, expect, it, vi } from "vitest";
 
 // A signed-in user: the custom material dialog saves to the database only for one.
 vi.mock("../utils/auth", () => ({ isGuestUser: () => false }));
+vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
+import { toast } from "react-toastify";
 
 import { ModuleContext } from "../context/ModuleState";
 
@@ -141,7 +143,6 @@ describe("Girder Properties tab", () => {
     const manageCustomMaterials = vi.fn(async () => ({ success: true, data: { Grade: "Cus_300_290_280_450" } }));
     const manageDesignPreferences = vi.fn();
     const onRefetchModuleOptions = vi.fn();
-    vi.spyOn(window, "alert").mockImplementation(() => {});
     render(
       <ModuleContext.Provider value={{ manageCustomMaterials, manageDesignPreferences, supporting_material_details: [] }}>
         <PrefTabHost
@@ -167,6 +168,7 @@ describe("Girder Properties tab", () => {
     expect(manageCustomMaterials).toHaveBeenCalledWith("add", expect.objectContaining({ grade: "Cus_300_290_280_450", type: "supporting" }));
     expect(manageDesignPreferences).toHaveBeenCalledWith("material_update", expect.objectContaining({ materialType: "supporting" }));
     expect(onRefetchModuleOptions).toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith("Material added successfully.");
   });
 });
 

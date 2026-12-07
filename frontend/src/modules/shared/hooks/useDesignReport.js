@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "react-toastify";
 
 /**
  * Handles design report modal state and submission.
@@ -32,7 +33,7 @@ export const useDesignReport = (
 
   const submit = async (selectedSections = []) => {
     if (!output) {
-      alert("Please submit the design first.");
+      toast.warning("Please submit the design first.");
       return;
     }
 
@@ -74,10 +75,10 @@ export const useDesignReport = (
       if (result?.success) {
         close();
       } else {
-        alert(`Failed to generate design report: ${result?.error || "Unknown error"}`);
+        toast.error(`Failed to generate design report: ${result?.error || "Unknown error"}`);
       }
     } catch (error) {
-      alert(`Error generating design report: ${error.message}`);
+      toast.error(`Error generating design report: ${error.message}`);
     }
   };
 

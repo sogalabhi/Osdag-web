@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { downloadSectionCatalog, downloadSectionTemplate } from "../../datasources/sectionsDataSource";
 
 const SECTION_TABLE_OPTIONS = [
@@ -29,7 +30,7 @@ export default function XlsxDownloadModal({ isOpen, onClose }) {
       onClose();
     } catch (err) {
       console.error("Download error:", err);
-      alert("Failed to download section file.");
+      toast.error("Failed to download section file.");
     } finally {
       setBusy(false);
     }
