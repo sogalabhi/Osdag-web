@@ -40,6 +40,8 @@ export const UI_STRINGS = {
   CONFIRM_RESET: "Confirm Reset",
   UNSAVED_PROGRESS: "Unsaved Progress",
   CONFIRM_RESET_MSG: "Are you sure you want to reset all inputs and clear the current design?",
+  SAVE_CHANGES: "Save",
+  SAVE_CHANGES_MSG: "Do you want to save the changes?",
   UNSAVED_PROGRESS_MSG: "You have unsaved design progress. Are you sure you want to leave?",
   LOSE_WORK_WARNING: "This will lose all your current work.",
   CANCEL: "Cancel",

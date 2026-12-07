@@ -41,3 +41,15 @@ export function findEmptyPrefField(draft) {
   }
   return null;
 }
+
+const stableText = (value) =>
+  JSON.stringify(value, (key, inner) =>
+    inner && typeof inner === "object" && !Array.isArray(inner)
+      ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : inner,
+  );
+
+/** Whether the dialog's values differ from the values it last showed or saved (an edit that was changed back is no change). */
+export function prefsChanged(current, saved) {
+  return stableText(current) !== stableText(saved);
+}

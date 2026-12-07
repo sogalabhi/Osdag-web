@@ -47,6 +47,7 @@ import {
   KEY_SUPTNGSEC_MATERIAL,
 } from "../constants/generated/coreKeys";
 import { DESIGN_PREFERENCES } from "../datasources/endpoints";
+import DesignPrefModal from "../modules/shared/components/DesignPrefModal";
 import DesignPrefSections from "../modules/shared/components/DesignPrefSections";
 import { plateGirderConfig } from "../modules/flexuralMember/plateGirder/configs/plateGirderConfig";
 import { finPlateConfig } from "../modules/shearConnection/finPlate/configs/finPlateConfig";
@@ -153,7 +154,10 @@ const dock = (changes = {}) => ({ ...finPlateConfig.defaultInputs, material: GRA
 const MODULE_LISTS = { beamList: ["MB 300"], columnList: ["HB 150"] };
 
 /** Keeps the stored overrides the way the form does, so a refresh carries the rows of the earlier answers. */
-function Host({ spies, ...props }) {
+function Host({ spies, modal = false, ...props }) {
+  // `modal` mounts the dialog the way the module page does: inside its antd modal, open until it asks to close.
+  const [modalOpen, setModalOpen] = useState(true);
+  const [confirming, setConfirming] = useState(false);
   const [designPrefOverrides, setOverrides] = useState({});
   const current = useRef({});
   // A stable setter, like the form's useState setter: the dialog's effects depend on it.
@@ -166,8 +170,24 @@ function Host({ spies, ...props }) {
     },
     [spies],
   );
+  const Dialog = modal ? DesignPrefModal : DesignPrefSections;
+  const modalProps = modal
+    ? {
+        open: modalOpen,
+        setDesignPrefModalStatus: (status) => {
+          spies.setDesignPrefModalStatus(status);
+          setModalOpen(status);
+        },
+        setConfirmationModal: (status) => {
+          spies.setConfirmationModal(status);
+          setConfirming(status);
+        },
+        confirmationModal: confirming,
+      }
+    : {};
+  if (modal && !modalOpen) return null;
   return (
-    <DesignPrefSections
+    <Dialog
       module={KEY_DISP_FINPLATE}
       moduleConfig={finPlateConfig}
       setInputs={spies.setInputs}
@@ -180,6 +200,7 @@ function Host({ spies, ...props }) {
       moduleMaterialList={MATERIALS}
       moduleLists={MODULE_LISTS}
       onRefetchModuleOptions={spies.onRefetchModuleOptions}
+      {...modalProps}
       {...props}
     />
   );
@@ -488,6 +509,120 @@ describe("closing with unsaved changes", () => {
     expect(spies.setConfirmationModal).toHaveBeenCalledWith(false);
     expect(spies.setDesignPrefModalStatus).not.toHaveBeenCalled();
     expect(operations()).toEqual(["open"]);
+  });
+});
+
+describe("unsaved changes", () => {
+  it("reports no change after opening, and a change once the user edits a row", async () => {
+    const onDirtyChange = vi.fn();
+    open({ onDirtyChange });
+    await ready();
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true);
+    goTo("Bolt");
+    pick("Hole Type", "Over-sized");
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
+  });
+
+  it("reports no change when the edit is put back", async () => {
+    const onDirtyChange = vi.fn();
+    open({ onDirtyChange });
+    await ready();
+    goTo("Bolt");
+    const before = shownIn("Hole Type");
+    pick("Hole Type", before === "Standard" ? "Over-sized" : "Standard");
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
+    pick("Hole Type", before);
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
+  });
+
+  it("is cleared by Save", async () => {
+    const onDirtyChange = vi.fn();
+    open({ onDirtyChange });
+    await ready();
+    goTo("Bolt");
+    pick("Hole Type", "Over-sized");
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
+  });
+
+  it("is cleared by Defaults", async () => {
+    const onDirtyChange = vi.fn();
+    open({ onDirtyChange });
+    await ready();
+    goTo("Bolt");
+    pick("Hole Type", "Over-sized");
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
+    fireEvent.click(button("Defaults"));
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
+  });
+});
+
+// Escape is not driven here: antd keeps the open modals of a page in a list by id, and in a test run every modal
+// gets the same id ("test-id" in rc-util), so the closed "Do you want to save the changes?" modal inside the dialog
+// removes the dialog from the list. Escape ends in the same `onCancel` as the X; the browser check covers the key.
+describe("closing the dialog", () => {
+  const wrap = () => document.querySelector(".ant-modal-wrap");
+  const closers = {
+    "the X": () => fireEvent.click(screen.getByRole("button", { name: "Close" })),
+    "a click on the backdrop": () => {
+      fireEvent.mouseDown(wrap());
+      fireEvent.click(wrap());
+    },
+  };
+
+  for (const [way, close] of Object.entries(closers)) {
+    it(`by ${way} closes at once when nothing was changed`, async () => {
+      const { spies } = open({ modal: true });
+      await ready();
+      close();
+      await waitFor(() => expect(spies.setDesignPrefModalStatus).toHaveBeenCalledWith(false));
+      expect(spies.setConfirmationModal).not.toHaveBeenCalled();
+      expect(screen.queryByText("Do you want to save the changes?")).toBeNull();
+    });
+
+    it(`by ${way} asks first when a row was changed`, async () => {
+      const { spies } = open({ modal: true });
+      await ready();
+      goTo("Bolt");
+      pick("Hole Type", "Over-sized");
+      close();
+      expect(await screen.findByText("Do you want to save the changes?")).toBeTruthy();
+      expect(spies.setConfirmationModal).toHaveBeenCalledWith(true);
+      expect(spies.setDesignPrefModalStatus).not.toHaveBeenCalled();
+    });
+  }
+
+  it("does not ask after a Save", async () => {
+    const { spies } = open({ modal: true });
+    await ready();
+    goTo("Bolt");
+    pick("Hole Type", "Over-sized");
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(spies.setDesignPrefModalStatus).toHaveBeenCalledWith(false));
+    expect(spies.setConfirmationModal).not.toHaveBeenCalledWith(true);
+  });
+
+  it("does not ask when the dialog is locked", async () => {
+    const { spies } = open({ modal: true, isInputLocked: true });
+    await ready().catch(() => {});
+    await waitFor(() => expect(operations()).toEqual(["open"]));
+    closers["the X"]();
+    await waitFor(() => expect(spies.setDesignPrefModalStatus).toHaveBeenCalledWith(false));
+    expect(spies.setConfirmationModal).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the dialog on Cancel, which still holds the change", async () => {
+    const { spies } = open({ modal: true });
+    await ready();
+    goTo("Bolt");
+    pick("Hole Type", "Over-sized");
+    closers["the X"]();
+    await screen.findByText("Do you want to save the changes?");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(spies.setConfirmationModal).toHaveBeenLastCalledWith(false));
+    expect(spies.setDesignPrefModalStatus).not.toHaveBeenCalled();
+    expect(shownIn("Hole Type")).toBe("Over-sized");
   });
 });
 

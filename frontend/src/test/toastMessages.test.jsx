@@ -50,12 +50,29 @@ describe("custom material dialog", () => {
       </ModuleContext.Provider>,
     );
 
+  it("shows the desktop's message under a strength outside 165 to 1500 and blocks Save while it is there", async () => {
+    open();
+    const dialog = (await screen.findByText("Custom Material")).closest(".ant-modal");
+    const [, fy20, fy2040, fy40, fu] = within(dialog).getAllByRole("textbox");
+    for (const [field, value] of [[fy20, "300"], [fy2040, "290"], [fy40, "280"], [fu, "450"]]) {
+      fireEvent.change(field, { target: { value } });
+    }
+    const save = within(dialog).getByRole("button", { name: "Save to database" });
+    expect(save.disabled).toBe(false);
+    fireEvent.change(fu, { target: { value: "2000" } });
+    expect(within(dialog).getByRole("alert").textContent).toBe("Please select Fu in valid range!");
+    expect(save.disabled).toBe(true);
+    fireEvent.change(fu, { target: { value: "450" } });
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    expect(save.disabled).toBe(false);
+  });
+
   it("asks for the missing strengths with a warning toast", async () => {
     const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
     open();
     const dialog = (await screen.findByText("Custom Material")).closest(".ant-modal");
     fireEvent.click(within(dialog).getByRole("button", { name: "Save to database" }));
-    expect(toast.warning).toHaveBeenCalledWith("Please fill the missing parameters.");
+    expect(toast.warning).toHaveBeenCalledWith("Please fill all missing parameters!");
     expect(alertSpy).not.toHaveBeenCalled();
   });
 
