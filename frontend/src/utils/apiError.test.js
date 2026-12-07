@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getErrorMessage, parseApiError } from "./apiError";
+import { getErrorMessage, getThrownErrorMessage, parseApiError } from "./apiError";
 
 describe("parseApiError", () => {
   it("reads the standard error body", () => {
@@ -43,5 +43,17 @@ describe("getErrorMessage", () => {
     expect(getErrorMessage({ error: { code: "x", message: "Bad" } })).toBe("Bad");
     expect(getErrorMessage({ detail: "old" }, "Request failed")).toBe("Request failed");
     expect(getErrorMessage(null)).toBe("Request failed");
+  });
+});
+
+describe("getThrownErrorMessage", () => {
+  it("uses the message of an error thrown by the api client", () => {
+    const err = Object.assign(new Error("Project not found or access denied"), { status: 404 });
+    expect(getThrownErrorMessage(err, "Failed to load project")).toBe("Project not found or access denied");
+  });
+
+  it("uses the fallback for a network failure or any other error", () => {
+    expect(getThrownErrorMessage(new TypeError("Failed to fetch"), "Failed to load project")).toBe("Failed to load project");
+    expect(getThrownErrorMessage(undefined, "Failed to load project")).toBe("Failed to load project");
   });
 });

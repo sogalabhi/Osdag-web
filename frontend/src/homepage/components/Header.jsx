@@ -27,7 +27,7 @@ import { useShortcutLayer } from '../../utils/shortcuts/ShortcutProvider';
 import { SHORTCUT_ACTION_BY_ID } from '../../constants/shortcuts';
 import XlsxImportTrigger from '../../modules/shared/components/XlsxImportTrigger';
 import XlsxDownloadModal from './XlsxDownloadModal';
-import { getErrorMessage } from '../../utils/apiError';
+import { getErrorMessage, getThrownErrorMessage } from '../../utils/apiError';
 
 const Header = ({ setshowSideBar, active }) => {
   const [isDark, setIsDark] = useState(false);
@@ -72,23 +72,18 @@ const Header = ({ setshowSideBar, active }) => {
 
   const handleDeleteProject = async (projectId) => {
     try {
-      const data = await deleteProject(projectId);
-      if (data.success) {
-        toast.success('Project deleted successfully');
-        setProjects((prev) => prev.filter((p) => p.id !== projectId));
-        window.dispatchEvent(new CustomEvent('osdag-projects-updated'));
-      } else {
-        toast.error(data.error || 'Failed to delete project');
-      }
-    } catch {
-      toast.error('Failed to delete project');
+      await deleteProject(projectId);
+      toast.success('Project deleted successfully');
+      setProjects((prev) => prev.filter((p) => p.id !== projectId));
+      window.dispatchEvent(new CustomEvent('osdag-projects-updated'));
+    } catch (err) {
+      toast.error(getThrownErrorMessage(err, 'Failed to delete project'));
     }
   };
 
   const handleGenerateReportClick = async (project) => {
     try {
       const data = await getProjectById(project.id);
-      if (!data.success) throw new Error(data.error || 'Failed to load project');
       const detail = data.project;
       setReportInputValues(detail?.inputs_json || {});
       const modId = detail?.submodule || detail?.module || KEY_DISP_FINPLATE;

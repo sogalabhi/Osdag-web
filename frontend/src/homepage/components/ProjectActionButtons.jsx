@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import { getProjectById, saveOsiFromInputs } from "../../datasources/userDataSource";
 import { getModuleRoute } from "../../modules/registry";
 import { UI_STRINGS } from "../../constants/UIStrings";
+import { getThrownErrorMessage } from "../../utils/apiError";
 
 const btnBase =
   "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-osdag-green hover:text-osdag-green transition-all active:scale-95";
@@ -47,16 +48,12 @@ const ProjectActionButtons = ({
     e.stopPropagation();
     try {
       const detailRes = await getProjectById(project.id);
-      if (!detailRes.success) {
-        toast.error('Failed to load project');
-        return;
-      }
       const projectDetail = detailRes.project;
       const inputs = projectDetail?.inputs_json || {};
       const module_id = projectDetail?.submodule || projectDetail?.module || project.submodule;
       const data = await saveOsiFromInputs({ name: project.name, moduleId: module_id, inputs, inline: true });
-      if (!data.success || !data.content_base64) {
-        toast.error(data.error || 'Failed to prepare OSI');
+      if (!data.content_base64) {
+        toast.error('Failed to prepare OSI');
         return;
       }
       const binaryString = atob(data.content_base64);
@@ -71,8 +68,8 @@ const ProjectActionButtons = ({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    } catch {
-      toast.error('Failed to download OSI');
+    } catch (err) {
+      toast.error(getThrownErrorMessage(err, 'Failed to download OSI'));
     }
   };
 

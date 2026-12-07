@@ -142,11 +142,7 @@ export const useEngineeringService = () => {
       });
 
       const data = await response.json();
-      if (data.success && data.project) {
-        return { success: true, project: data.project };
-      } else {
-        return { success: false, error: data.error || 'Project not found' };
-      }
+      return { success: true, project: data.project };
     } catch (error) {
       return { success: false, error: error.message };
     }

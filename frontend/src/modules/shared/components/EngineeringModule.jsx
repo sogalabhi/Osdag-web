@@ -37,6 +37,7 @@ import { useViewCamera } from "./cad";
 import { usePlateGirderOptimization } from "../hooks/usePlateGirderOptimization";
 import { isGuestUser } from "../../../utils/auth";
 import LabelText from "./outputDock/LabelText";
+import { getThrownErrorMessage } from "../../../utils/apiError";
 
 // Plotly is large; load the graph only when an optimization runs
 const OptimizationGraph = lazy(() => import("./OptimizationGraph"));
@@ -670,24 +671,20 @@ export const EngineeringModule = ({
         const formData = new FormData();
         formData.append("file", file);
         const data = await openOsiFile(formData);
-        if (data.ok && data.success) {
-          loadStateFromOsi(data.inputs || {}, {
-            setInputs,
-            setDesignPrefOverrides,
-            setExtraState,
-            setSelectionStates,
-            setAllSelected,
-            setSelectedItems,
-            moduleConfig,
-            safeModuleData: contextData || {},
-          });
-          message.success("Input loaded from OSI");
-          onOsiLoaded();
-        } else {
-          message.error(data.error || "Failed to open OSI file");
-        }
-      } catch {
-        message.error("Failed to open OSI file");
+        loadStateFromOsi(data.inputs || {}, {
+          setInputs,
+          setDesignPrefOverrides,
+          setExtraState,
+          setSelectionStates,
+          setAllSelected,
+          setSelectedItems,
+          moduleConfig,
+          safeModuleData: contextData || {},
+        });
+        message.success("Input loaded from OSI");
+        onOsiLoaded();
+      } catch (err) {
+        message.error(getThrownErrorMessage(err, "Failed to open OSI file"));
       } finally {
         if (document.body.contains(element)) {
           document.body.removeChild(element);

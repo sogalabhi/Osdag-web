@@ -66,13 +66,8 @@ export async function searchProjects(query) {
  * Delete a project by ID.
  */
 export async function deleteProject(projectId) {
-  const res = await apiClient(PROJECTS.detail(projectId), { method: "DELETE" });
-  // Some DELETEs may not return JSON; guard accordingly.
-  try {
-    return await res.json();
-  } catch {
-    return { success: res.ok };
-  }
+  await apiClient(PROJECTS.detail(projectId), { method: "DELETE" });
+  return { success: true };
 }
 
 // ----------------------
@@ -92,16 +87,14 @@ export async function saveOsiFromInputs({ name, moduleId, inputs, inline = false
       inline,
     }),
   });
+  // A failed request has already been thrown by apiClient with the backend's message.
   const data = await res.json();
-  if (data.success) {
-    return {
-      success: true,
-      content_base64: data.content_base64,
-      filename: data.filename,
-      is_guest: data.is_guest,
-    };
-  }
-  return { success: false, error: data.error || "Failed to save OSI file" };
+  return {
+    success: true,
+    content_base64: data.content_base64,
+    filename: data.filename,
+    is_guest: data.is_guest,
+  };
 }
 
 /**
@@ -112,6 +105,5 @@ export async function openOsiFile(formData) {
     method: "POST",
     body: formData,
   });
-  const data = await res.json();
-  return { ok: res.ok, ...data };
+  return res.json();
 }

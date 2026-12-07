@@ -29,6 +29,18 @@ export function parseApiError(body) {
 }
 
 /**
+ * The message of an error thrown by `apiClient` (which already read the error body), or
+ * `fallback` for anything else, such as a network failure or a bug in the calling code.
+ *
+ * @param {unknown} err - whatever a `catch` block received
+ * @param {string} fallback
+ * @returns {string}
+ */
+export function getThrownErrorMessage(err, fallback) {
+  return typeof err?.status === "number" && err.message ? err.message : fallback;
+}
+
+/**
  * Convenience: the human-readable message of an error body, or `fallback`.
  */
 export function getErrorMessage(body, fallback = "Request failed") {

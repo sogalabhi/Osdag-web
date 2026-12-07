@@ -124,6 +124,8 @@ beforeEach(() => {
     const body = JSON.parse(options.body);
     server.calls.push({ url, body });
     const failure = server.fail?.(url, body);
+    // The api client throws for a failed request, with the message of the backend's error body.
+    if (failure?.success === false) throw Object.assign(new Error(failure.error), { status: 400 });
     return { json: async () => failure ?? answer(url, body) };
   });
 });
