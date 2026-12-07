@@ -41,7 +41,23 @@ Use the `test` of `e2e/lib/fixtures.mjs`: `newPage()` hands out a guest-ready pa
 
 No Design results, no sign-in (Firebase), no Redis-backed behaviour, development server only.
 
-## 14.6 CI
+## 14.6 Results of the Manual and Desktop Checks
+
+Run on 2026-12-07 against the Additional Inputs and error-message changes of this release. Everything below was run in Chromium against the isolated stack of 14.1.
+
+| Check | Result |
+| :--- | :--- |
+| Full sweep (`npm run e2e`, 3 workers) | 193 passed, 4 skipped, 0 failed, about 10 minutes of tests. The 4 skipped are the dock Material test of the lap and butt joints, because the core copies no dock material in those modules. No snapshot changed. |
+| Phone width (390 x 844) | The home page and Fin Plate show no horizontal scroll (`scrollWidth` equals `innerWidth`), the input dock is one column with the Inputs, 3D View and Outputs bar at the bottom, and Additional Inputs opens as a sheet of 374 px with its tabs scrolling sideways and Defaults and Save reachable. |
+| Hyphenated connectivity names in the design-preferences requests | For every connectivity of Fin Plate, Cleat Angle, Header Plate, Seated Angle, Beam-to-Column End Plate, Beam-to-Beam and Column-to-Column End Plate and Base Plate (for example "Column Flange-Beam Web", "Column Web-Beam Web", "Coplanar Tension-Compression Flange"): open, Defaults and Save each sent one request that carried the name unchanged and answered 200. |
+| Web against the desktop's design examples | The `.osi` example of each web module loads and sends the request in `snapshots/examples/` (passed in the full sweep). The desktop-parity backend tests (`test_osi_desktop_examples.py`, `test_design_input_fixtures.py`, `test_design_pref_sync_golden.py`, `test_design_outputs_at_defaults.py`, `test_osi_export.py`): 592 passed, 30 skipped, 2 expected failures (fixtures marked `xfail` with a reason). The two `bb_ep_splice_*.osi` files use a desktop module name the web does not have and are listed in `snapshots/examples/_unsupported.json`. |
+| Closing Additional Inputs with Escape, the X and Cancel | With no change, Escape closes the dialog at once. After a change, the X asks "Do you want to save the changes?", Cancel keeps the dialog open, and No closes it and drops the change; reopened, the dialog shows the saved values and closes without a question. Two keyboard limits were found and are not fixed, because they are about where the focus is and not about the unsaved-changes rule: the first Escape right after choosing a value in a dropdown does nothing (the dropdown keeps the key; a second Escape asks), and after Cancel the focus is outside the dialog, so Escape does nothing until a control in the dialog is clicked. |
+| Dark mode | Not checked, by decision. |
+| Saved projects (create, open, delete) | Not checked in a browser: the sweep has no sign-in (Firebase), and a guest sees "Projects are not available in guest mode". The project endpoints are covered by backend tests only. |
+
+The checks of the phone width, the connectivity names and the closing of the dialog ran from a temporary spec that is not kept in `e2e/`; a later run can repeat them with the helpers in `e2e/lib/prefs.mjs` and `e2e/lib/app.mjs`.
+
+## 14.7 CI
 
 `.github/workflows/browser-sweep.yml` runs the sweep; `ci.yml` calls it as the job `browser-sweep` on every push and pull request with the smoke subset (`npm run e2e:smoke`: Fin Plate, Bolted to End Gusset, Base Plate and Plate Girder plus the app specs, about 2 minutes of tests). The job runs in parallel with `backend-qa` and, because the CD workflow waits for CI, a red sweep also stops a deploy. A nightly schedule runs the full sweep (`npm run e2e`, about 7 minutes of tests) on the default branch, and the workflow can be started by hand with `smoke` or `full`.
 
