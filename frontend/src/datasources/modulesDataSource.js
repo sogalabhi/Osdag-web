@@ -165,9 +165,6 @@ export async function fetchDesignPrefSync(config, request, signal) {
       signal,
     });
     const data = await res.json();
-    if (!data.success) {
-      return { success: false, error: data.error || "Preference sync failed" };
-    }
     return {
       success: true,
       data: fromSyncResponse(config, context, {
@@ -200,9 +197,6 @@ export async function fetchDesignPrefDefaults(config, request, signal) {
       signal,
     });
     const data = await res.json();
-    if (!data.success) {
-      return { success: false, error: data.error || "Preference defaults failed" };
-    }
     return {
       success: true,
       data: fromSyncResponse(config, context, {
