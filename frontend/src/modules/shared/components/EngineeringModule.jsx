@@ -637,8 +637,8 @@ export const EngineeringModule = ({
     position: cameraPos,
   } = cameraSettings;
 
-  // Every module config declares its CAD sections; the same list is sent to the design
-  // endpoint, so there is no per-camera fallback list here to drift out of sync.
+  // Every module config declares the CAD views it offers. These are the viewer's buttons only; the
+  // backend decides what the design task builds (`SECTION_MAPPINGS`).
   const getViewOptions = () => moduleConfig.cadOptions || ["Model"];
 
   const options = getViewOptions();

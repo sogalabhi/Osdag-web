@@ -12,7 +12,7 @@
 - Purlin (`flexure-member/purlin`) is `hidden: true` in the registry: no route or menu entry, and it is excluded from the key guards and the E2E module sweep. Its absence there is intentional until the module is finished.
 - Backend submodule registries auto-discover every folder under `submodules/`, but each ViewSet `design` action checks its own allowlist (the slugs its `options()` serves). A folder on disk is not necessarily a supported endpoint.
 - Design and CAD happen in **one** Celery task (`apps/core/tasks.py`); there is no separate CAD-generation endpoint. The backend owns the CAD build list in `SECTION_MAPPINGS` (`cad_helpers.py`); `cadOptions` is the frontend viewer's button list only and is not sent on the request. The two lists differ on purpose: Bolt and Weld have no button, and `viewMappings.js` pulls them into the views. A part a view shows must therefore be in that module's build list unless its Model pass writes a parts manifest. Section names must match the receiving adapter's allowlist exactly; display names in `cadOptions` are bridged by `viewMappings.js`.
-- CAD files are written to `file_storage/cad_models/` under the task's `request_id` and cleaned after 24 h. CAD export reuses those stored BREP files; do not reintroduce a second generation path.
+- CAD files are written to `file_storage/cad_models/` under the task's `request_id` and cleaned after 24 h. CAD export reuses those stored BREP files and rebuilds the model from the inputs only when there is none.
 - Design-input keys are constants from `osdag_core/Common.py`; web-only keys live in `backend/apps/core/web_keys.py`. After changing either, run `python scripts/gen_core_keys.py` from the repo root and commit `frontend/src/constants/generated/` changes — CI and `scripts/pre-push.sh` check that diff. Inline key strings are blocked by `test_no_inline_keys.py` and ESLint.
 
 ## Commands
@@ -24,7 +24,5 @@
 
 ## Testing quirks
 - E2E sweep (`cd e2e && npm ci && npm run e2e`) starts Django on 8030 and Vite on 5230, but expects a Postgres server already reachable on `localhost:5470` (it creates and migrates `osdag_e2e`; it does not start Postgres). Point `E2E_DB_*` at another server if needed. Playwright browsers are not installed by the project: set `E2E_CHROMIUM` or install Chromium. `E2E_PYTHON` is split on whitespace, so use a Python path without spaces.
-- The E2E stack has no Celery worker: Design requests are accepted (202) but never finish, so `.osi` round-trip tests can time out with WebSocket 500s. Snapshots in `e2e/snapshots/` compare the full request body; regenerate with `E2E_UPDATE=1 npm run e2e` and review the diff.
-- `e2e/lib/modules.mjs` parses `registry.js` with a LF-only regex. On a Windows CRLF checkout only `app.spec` is collected; temporarily normalize that file to LF for an E2E run, then restore it.
-- A few frontend component tests time out under heavy parallel Vitest runs; rerun the single file in isolation before treating it as a regression.
-- The full backend suite is slow (OCC-heavy). Iterate with targeted test files and use `scripts/pre-push.sh --full` before a PR. On this Windows environment `test_cad_export_formats.py::test_every_format_is_exported_for_each_module` hard-crashes native `ifcopenshell` during IFC export; verify that path on CI/Linux.
+- The E2E stack has no Celery worker: Design requests are accepted (202) but never finish. Snapshots in `e2e/snapshots/` compare the full request body; regenerate with `E2E_UPDATE=1 npm run e2e` and review the diff.
+- The full backend suite is slow (OCC-heavy). Iterate with targeted test files and use `scripts/pre-push.sh --full` before a PR.
