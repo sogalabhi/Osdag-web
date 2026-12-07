@@ -1,70 +1,68 @@
 // @vitest-environment jsdom
-/** One design per load: the auto-design hook reuses submitDesign and dedupes by load token. */
+/**
+ * One design per load. The queue takes a load token; the runner submits once the option lists are
+ * there and the loaded values are in the form, so what it submits is what the Design button would.
+ */
 import { act, renderHook } from "@testing-library/react";
+import { useEffect, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { useAutoDesign } from "../modules/shared/hooks/useAutoDesign";
+import { useAutoDesign, useAutoDesignRunner } from "../modules/shared/hooks/useAutoDesign";
 
-const state = {
-  inputs: { "Bolt.Diameter": ["20"], module: "Fin Plate Connection" },
-  designPrefOverrides: { bolt_hole_type: "Over-sized" },
-  selectionStates: { boltDiameterSelect: "Customized" },
-  allSelected: { bolt_diameter: false },
-  extraState: { selectedOption: "Column Web Beam Web" },
-};
-
-const setup = (loadingOptions = false) => {
-  const submitDesign = vi.fn();
-  const clearDesignResults = vi.fn();
-  const moduleData = { boltDiameterList: ["20"], loadingOptions };
-  const view = renderHook((props) => useAutoDesign(props), {
-    initialProps: { submitDesign, clearDesignResults, moduleData },
-  });
-  return { ...view, submitDesign, clearDesignResults };
-};
-
-describe("useAutoDesign", () => {
-  it("submits the loaded state once and clears stale results first", () => {
-    const { result, submitDesign, clearDesignResults } = setup();
-    act(() => result.current("project:5", state));
-
-    expect(clearDesignResults).toHaveBeenCalledTimes(1);
-    expect(submitDesign).toHaveBeenCalledTimes(1);
-    expect(submitDesign.mock.calls[0][0]).toEqual({
-      inputs: { "Bolt.Diameter": ["20"], module: "Fin Plate Connection", bolt_hole_type: "Over-sized" },
-      selectionStates: state.selectionStates,
-      allSelected: state.allSelected,
-      moduleData: { boltDiameterList: ["20"], loadingOptions: false },
-      extraState: state.extraState,
+/** A form with one value, plus a dependent value an effect fills in after it changes. */
+const setup = ({ loadingOptions = false } = {}) => {
+  const submitted = vi.fn();
+  const view = renderHook(
+    (props) => {
+      const [value, setValue] = useState("default");
+      const [dependent, setDependent] = useState("");
+      useEffect(() => setDependent(`of ${value}`), [value]);
+      const { request, setRequest, runAutoDesign } = useAutoDesign();
+      useAutoDesignRunner({
+        request,
+        setRequest,
+        loadingOptions: props.loadingOptions,
+        submit: () => submitted(value, dependent),
+      });
+      return { runAutoDesign, setValue };
+    },
+    { initialProps: { loadingOptions } },
+  );
+  const load = (token, value = "loaded") =>
+    act(() => {
+      view.result.current.setValue(value);
+      view.result.current.runAutoDesign(token);
     });
+  return { ...view, load, submitted };
+};
+
+describe("auto design", () => {
+  it("submits once, with the loaded value and what depends on it", () => {
+    const { load, submitted } = setup();
+    load("project:5");
+    expect(submitted.mock.calls).toEqual([["loaded", "of loaded"]]);
   });
 
   it("ignores a repeated load token and accepts a different one", () => {
-    const { result, submitDesign } = setup();
-    act(() => {
-      result.current("osi:1", state);
-      result.current("osi:1", state);
-      result.current("osi:2", state);
-    });
-    expect(submitDesign).toHaveBeenCalledTimes(2);
+    const { load, submitted } = setup();
+    load("osi:1");
+    load("osi:1");
+    load("osi:2", "second");
+    expect(submitted.mock.calls).toEqual([["loaded", "of loaded"], ["second", "of second"]]);
   });
 
-  it("does nothing without a state snapshot", () => {
-    const { result, submitDesign } = setup();
-    act(() => result.current("project:5", undefined));
-    expect(submitDesign).not.toHaveBeenCalled();
+  it("does nothing without a token", () => {
+    const { load, submitted } = setup();
+    load(undefined);
+    expect(submitted).not.toHaveBeenCalled();
   });
 
-  it("waits for option lists instead of submitting too early", () => {
-    const { result, rerender, submitDesign } = setup(true);
-    act(() => result.current("project:5", state));
-    expect(submitDesign).not.toHaveBeenCalled();
+  it("waits for the option lists instead of submitting too early", () => {
+    const { load, rerender, submitted } = setup({ loadingOptions: true });
+    load("project:5");
+    expect(submitted).not.toHaveBeenCalled();
 
-    rerender({
-      submitDesign,
-      clearDesignResults: vi.fn(),
-      moduleData: { boltDiameterList: ["20"], loadingOptions: false },
-    });
-    expect(submitDesign).toHaveBeenCalledTimes(1);
+    rerender({ loadingOptions: false });
+    expect(submitted.mock.calls).toEqual([["loaded", "of loaded"]]);
   });
 });

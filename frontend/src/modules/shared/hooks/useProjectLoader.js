@@ -184,7 +184,7 @@ export const useProjectLoader = ({
         if (result.project.inputs_json) {
           try {
             const savedInputs = result.project.inputs_json;
-            const state = loadStateFromOsi(savedInputs, {
+            loadStateFromOsi(savedInputs, {
               setInputs: callbacksRef.current.setInputs,
               setDesignPrefOverrides: callbacksRef.current.setDesignPrefOverrides,
               setExtraState: callbacksRef.current.setExtraState,
@@ -195,7 +195,7 @@ export const useProjectLoader = ({
               safeModuleData: callbacksRef.current.moduleData || {},
             });
             // Re-run the design from the loaded inputs, not from any previously shown result.
-            callbacksRef.current.onLoaded?.(loadToken, state);
+            callbacksRef.current.onLoaded?.(loadToken);
           } catch (err) {
             console.error('[EngineeringModule] Error parsing inputs_json:', err);
             message.error('Failed to parse saved project inputs.');

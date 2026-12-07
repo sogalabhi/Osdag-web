@@ -32,6 +32,7 @@ import { downloadCachedModelByFormat, downloadExportCadResponse, downloadCadSect
 import { KEY_DISP_SEATED_ANGLE, KEY_DISP_FINPLATE } from "../../../constants/generated/coreKeys";
 import { deleteAllCustomSections } from "../../../datasources/sectionsDataSource";
 import { openOsiFile } from "../../../datasources/userDataSource";
+import { useAutoDesignRunner } from "../hooks/useAutoDesign";
 import { useViewCamera } from "./cad";
 import { usePlateGirderOptimization } from "../hooks/usePlateGirderOptimization";
 import { isGuestUser } from "../../../utils/auth";
@@ -100,15 +101,16 @@ export const EngineeringModule = ({
   } = uiContext;
 
   const {
-    handleSubmit, runAutoDesign, performReset, saveOutput, clearDesignResults, service,
+    handleSubmit, autoDesign, performReset, saveOutput, clearDesignResults, service,
     resetModuleState, refetchModuleOptions, handleCreateDesignReport, handleCancelDesignReport,
     loadOutputs, loadCadModel
   } = actions;
 
+  const { runAutoDesign } = autoDesign;
   const osiLoadSeqRef = useRef(0); // Unique token per .osi open, for one-shot auto design
-  const onOsiLoaded = useCallback((state) => {
+  const onOsiLoaded = useCallback(() => {
     osiLoadSeqRef.current += 1;
-    runAutoDesign(`osi:${osiLoadSeqRef.current}`, state);
+    runAutoDesign(`osi:${osiLoadSeqRef.current}`);
   }, [runAutoDesign]);
 
   const { handleCreateProject, projectCreationModal } = useProjectCreation({
@@ -422,7 +424,9 @@ export const EngineeringModule = ({
     if (prefErrors?.length > 0) setDesignPrefModalStatus(true);
   }, [prefErrors, setDesignPrefModalStatus]);
 
-  const handleSubmitEnhanced = useCallback(async () => {
+  // The Design button, the shortcut and the design after a load. A button passes its click event,
+  // which leaves `saveToProject` at its default.
+  const handleSubmitEnhanced = useCallback(async ({ saveToProject } = {}) => {
     setIsInputLocked(false);
     // If there's already an existing design, completely reset everything
     if (isDesignComplete || renderBoolean || output) {
@@ -467,7 +471,7 @@ export const EngineeringModule = ({
 
     // Call the actual submit function
     try {
-      await handleSubmit();
+      await handleSubmit({ saveToProject });
     } catch (error) {
       console.error("Design submission failed:", error);
     } finally {
@@ -475,6 +479,18 @@ export const EngineeringModule = ({
       setIsRedesigning(false);
     }
   }, [isDesignComplete, renderBoolean, output, isMobile, clearDesignResults, resetModuleState, handleSubmit, moduleConfig, inputs, allSelected, contextData, extraState, startPsoOptimization, setDocks]);
+
+  // A load designs what it loaded, and leaves the saved project as it is until the user clicks Design.
+  const submitAfterLoad = useCallback(
+    () => handleSubmitEnhanced({ saveToProject: false }),
+    [handleSubmitEnhanced]
+  );
+  useAutoDesignRunner({
+    request: autoDesign.request,
+    setRequest: autoDesign.setRequest,
+    loadingOptions: contextData?.loadingOptions,
+    submit: submitAfterLoad,
+  });
 
 
   // Toggle functions for SVG clicks
@@ -655,7 +671,7 @@ export const EngineeringModule = ({
         formData.append("file", file);
         const data = await openOsiFile(formData);
         if (data.ok && data.success) {
-          const state = loadStateFromOsi(data.inputs || {}, {
+          loadStateFromOsi(data.inputs || {}, {
             setInputs,
             setDesignPrefOverrides,
             setExtraState,
@@ -666,7 +682,7 @@ export const EngineeringModule = ({
             safeModuleData: contextData || {},
           });
           message.success("Input loaded from OSI");
-          onOsiLoaded(state);
+          onOsiLoaded();
         } else {
           message.error(data.error || "Failed to open OSI file");
         }

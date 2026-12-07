@@ -186,7 +186,7 @@ describe("useModuleForm prefill from a file", () => {
     expect(sessionStorage.getItem(key)).toBeNull();
   });
 
-  it("hands the parsed state to the auto-design callback once, token first", () => {
+  it("asks for one design of the loaded file", () => {
     const onStateLoaded = vi.fn();
     sessionStorage.setItem(key, JSON.stringify(dictionary));
     const view = renderHook(() =>
@@ -194,9 +194,7 @@ describe("useModuleForm prefill from a file", () => {
     );
 
     expect(onStateLoaded).toHaveBeenCalledTimes(1);
-    const [token, state] = onStateLoaded.mock.calls[0];
-    expect(token).toMatch(/^prefill:/);
-    expect(state.inputs).toMatchObject({ material: GRADE, load_shear: "123" });
+    expect(onStateLoaded.mock.calls[0][0]).toMatch(/^prefill:/);
 
     view.rerender();
     expect(onStateLoaded).toHaveBeenCalledTimes(1);

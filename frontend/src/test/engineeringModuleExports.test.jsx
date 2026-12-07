@@ -41,7 +41,7 @@ vi.mock("../modules/shared/hooks/useEngineeringService", () => ({
 
 vi.mock("../modules/shared/hooks/useModuleData", () => ({ useModuleData: () => ({}) }));
 vi.mock("../modules/shared/hooks/useDesignPrefSync", () => ({ useDesignPrefSync: vi.fn() }));
-vi.mock("../modules/shared/hooks/useAutoDesign", () => ({ useAutoDesign: vi.fn() }));
+vi.mock("../modules/shared/hooks/useAutoDesign", () => ({ useAutoDesign: () => ({ runAutoDesign: vi.fn() }) }));
 vi.mock("../modules/shared/hooks/useDependentData", () => ({ useDependentData: vi.fn() }));
 vi.mock("../modules/shared/hooks/useNavigationGuard", () => ({ useNavigationGuard: () => ({}) }));
 vi.mock("../modules/shared/hooks/useDesignReport", () => ({ useDesignReport: () => ({}) }));

@@ -21,7 +21,7 @@ vi.mock("../context/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("antd", async (importOriginal) => ({ ...(await importOriginal()), message: messages }));
 
 import { formLoadAction } from "../modules/shared/utils/formLoadAction";
-import { useAutoDesign } from "../modules/shared/hooks/useAutoDesign";
+import { useAutoDesign, useAutoDesignRunner } from "../modules/shared/hooks/useAutoDesign";
 import { useModuleForm } from "../modules/shared/hooks/useModuleForm";
 import { useProjectLoader } from "../modules/shared/hooks/useProjectLoader";
 import { getModuleRoute } from "../modules/registry";
@@ -147,14 +147,7 @@ describe("useProjectLoader opening a project", () => {
     expect(view.result.current.inputs).toMatchObject({ load_shear: "222", bolt_diameter: ["12", "16"] });
     expect(view.result.current.inputs.connectivity).toBe("Column Web-Beam Web");
     expect(view.spies.onLoaded).toHaveBeenCalledTimes(1);
-    const [token, state] = view.spies.onLoaded.mock.calls[0];
-    expect(token).toMatch(/^project:5:/);
-    expect(state).toMatchObject({
-      inputs: expect.objectContaining({ load_shear: "222" }),
-      selectionStates: expect.any(Object),
-      allSelected: expect.any(Object),
-      extraState: expect.any(Object),
-    });
+    expect(view.spies.onLoaded.mock.calls[0][0]).toMatch(/^project:5:/);
     expect(view.spies.resetCalls).not.toHaveBeenCalled();
   });
 
@@ -232,16 +225,13 @@ describe("useProjectLoader opening a project", () => {
 
   it("submits one design when the page mounts in StrictMode", async () => {
     auth.user = { id: 1 };
-    const submitDesign = vi.fn();
+    const submit = vi.fn();
     const getProject = vi.fn(async () => project());
     const wrapper = ({ children }) => <StrictMode>{children}</StrictMode>;
     renderHook(() => {
       const form = useModuleForm(finPlate, LOADED_LISTS);
-      const runAutoDesign = useAutoDesign({
-        submitDesign,
-        clearDesignResults: vi.fn(),
-        moduleData: LOADED_LISTS,
-      });
+      const { request, setRequest, runAutoDesign } = useAutoDesign();
+      useAutoDesignRunner({ request, setRequest, loadingOptions: false, submit: () => submit(form.inputs) });
       useProjectLoader({
         projectIdFromUrl: "5",
         service: { getProject },
@@ -270,8 +260,8 @@ describe("useProjectLoader opening a project", () => {
 
     await act(async () => {});
     expect(getProject).toHaveBeenCalled();
-    await waitFor(() => expect(submitDesign).toHaveBeenCalledTimes(1));
-    expect(submitDesign.mock.calls[0][0].inputs.material).toBe("E 300 (Fe 440)");
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect(submit.mock.calls[0][0].material).toBe("E 300 (Fe 440)");
   });
 
   it("loads the next project when the URL changes to another", async () => {

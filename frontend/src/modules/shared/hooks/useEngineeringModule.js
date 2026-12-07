@@ -95,11 +95,8 @@ export const useEngineeringModule = (moduleConfig) => {
     clearFieldError,
   } = useDesignSubmission(service, moduleConfig);
 
-  const runAutoDesign = useAutoDesign({
-    submitDesign,
-    clearDesignResults: clearDesignResultsState,
-    moduleData,
-  });
+  const autoDesign = useAutoDesign();
+  const { runAutoDesign } = autoDesign;
 
   const {
     inputs,
@@ -173,9 +170,11 @@ export const useEngineeringModule = (moduleConfig) => {
     // setSelectedView is managed by the CAD viewer component
   };
 
-  const handleSubmit = async () => {
+  // `saveToProject: false` designs without writing the inputs to the open project.
+  const handleSubmit = async ({ saveToProject = true } = {}) => {
     const mergedInputs = { ...inputs, ...(designPrefOverrides || {}) };
     await submitDesign({
+      saveToProject,
       inputs: mergedInputs,
       selectionStates,
       allSelected,
@@ -305,7 +304,7 @@ export const useEngineeringModule = (moduleConfig) => {
     // 5. Actions / Handlers
     actions: {
       handleSubmit,
-      runAutoDesign,
+      autoDesign,
       handleQuitClick,
       performReset,
       saveOutput,

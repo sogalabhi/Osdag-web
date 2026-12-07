@@ -84,7 +84,7 @@ export const useModuleForm = (moduleConfig, moduleData, { onStateLoaded } = {}) 
           const hasLoadedLists = safeModuleData.loadingOptions === false;
           if (hasLoadedLists) {
             const uiObj = JSON.parse(raw);
-            const state = loadStateFromOsi(uiObj, {
+            loadStateFromOsi(uiObj, {
               setInputs,
               setDesignPrefOverrides,
               setExtraState,
@@ -95,7 +95,7 @@ export const useModuleForm = (moduleConfig, moduleData, { onStateLoaded } = {}) 
               safeModuleData,
             });
             sessionStorage.removeItem(`prefill:${moduleKey}`);
-            onStateLoadedRef.current?.(`prefill:${moduleKey}:${++prefillSeqRef.current}`, state);
+            onStateLoadedRef.current?.(`prefill:${moduleKey}:${++prefillSeqRef.current}`);
           }
         }
       }

@@ -84,7 +84,7 @@ function UnifiedDropdownMenu({
 
         const data = await openOsiFile(formData);
         if (data.ok && data.success) {
-          const state = loadStateFromOsi(data.inputs || {}, {
+          loadStateFromOsi(data.inputs || {}, {
             setInputs,
             setDesignPrefOverrides,
             setExtraState,
@@ -95,7 +95,7 @@ function UnifiedDropdownMenu({
             safeModuleData: contextData || {},
           });
           message.success('Input loaded from OSI');
-          onOsiLoaded?.(state);
+          onOsiLoaded?.();
         } else {
           message.error(data.error || 'Failed to open OSI file');
         }

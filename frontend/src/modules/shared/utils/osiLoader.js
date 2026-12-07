@@ -3,8 +3,7 @@ import { fromDesignDictionary } from "./designDictionary";
 /**
  * Hydrates React state hooks from a design dictionary: the parsed `.osi` file or a saved
  * project's `inputs_json` (core key -> value), read with the module's declared `coreKeys`
- * (see `fromDesignDictionary`). Returns the parsed state so a caller can submit it
- * without waiting for React to commit the setters.
+ * (see `fromDesignDictionary`).
  */
 export function loadStateFromOsi(dictionary, {
   setInputs,
@@ -16,7 +15,7 @@ export function loadStateFromOsi(dictionary, {
   moduleConfig,
   safeModuleData = {}
 }) {
-  if (!dictionary || !moduleConfig) return undefined;
+  if (!dictionary || !moduleConfig) return;
 
   const state = fromDesignDictionary(moduleConfig, dictionary, safeModuleData);
 
@@ -34,5 +33,4 @@ export function loadStateFromOsi(dictionary, {
   if (setExtraState && Object.keys(state.extraState).length > 0) {
     setExtraState(prev => ({ ...prev, ...state.extraState }));
   }
-  return state;
 }

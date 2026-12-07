@@ -98,6 +98,7 @@ export const useDesignSubmission = (service, moduleConfig) => {
     message.error(toast);
   };
   const submitDesign = async ({
+    saveToProject = true,
     inputs,
     selectionStates,
     allSelected,
@@ -214,7 +215,7 @@ export const useDesignSubmission = (service, moduleConfig) => {
       // build list; the config's cadOptions only drives the viewer's buttons.
       const designResult = await service.createDesign(moduleConfig.designType, param, {
         // The backend saves the submitted inputs for an owned project; no delayed client save.
-        ...(projectId ? { project_id: projectId } : {}),
+        ...(projectId && saveToProject ? { project_id: projectId } : {}),
         onDesignReady: (earlyBody) => {
           if (earlyBody?.success === false || !earlyBody?.data) return;
           showDesign(earlyBody);
