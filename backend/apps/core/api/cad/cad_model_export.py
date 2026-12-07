@@ -186,14 +186,14 @@ class CADExport(APIView):
             try:
                 shape = read_brep_file(brep_abs)
                 export_ifc(shape, out_abs_path)
-            except Exception as e:
+            except Exception:
                 logger.exception(
                     "IFC export failed (module_id=%s, brep=%s, out=%s)",
                     module_id,
                     brep_abs,
                     out_abs_path,
                 )
-                return error_response('cad_export_failed', f"IFC export failed: {e!s}", 500)
+                return error_response('cad_export_failed', "IFC export failed", 500)
         elif format_type == "brep":
             out_abs_path = _swap_ext(brep_abs, ".brep")
         elif format_type == "stl":
@@ -240,7 +240,7 @@ class CADExport(APIView):
                 from apps.core.utils.report_image_generator import read_brep_file
 
                 write_stl(read_brep_file(brep_path), out_abs_path)
-            except Exception as exc:
+            except Exception:
                 logger.exception(
                     "STL export from the stored design run failed (request_id=%s, section=%s)",
                     request_id, section,
@@ -250,7 +250,7 @@ class CADExport(APIView):
                         os.remove(out_abs_path)
                     except OSError:
                         logger.warning(f"[CADExport] Could not delete partial file {out_abs_path}")
-                return error_response('cad_export_failed', f"STL export failed: {exc!s}", 500)
+                return error_response('cad_export_failed', "STL export failed", 500)
 
             return self._file_response(out_abs_path, f"{request_id}_{section}.stl", delete=True)
 
@@ -269,7 +269,7 @@ class CADExport(APIView):
             else:
                 from apps.core.utils.cad_export import export_iges
                 export_iges(shape, out_abs_path)
-        except Exception as exc:
+        except Exception:
             logger.exception(
                 "CAD export from the stored design run failed (request_id=%s, section=%s, format=%s)",
                 request_id, section, format_type,
@@ -279,7 +279,7 @@ class CADExport(APIView):
                     os.remove(out_abs_path)
                 except OSError:
                     logger.warning(f"[CADExport] Could not delete partial file {out_abs_path}")
-            return error_response('cad_export_failed', f"{format_type.upper()} export failed: {exc!s}", 500)
+            return error_response('cad_export_failed', f"{format_type.upper()} export failed", 500)
 
         return self._file_response(out_abs_path, f"{request_id}_{section}.{format_type}", delete=True)
 
