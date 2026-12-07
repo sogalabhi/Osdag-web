@@ -4,6 +4,7 @@ import { KEY_DISP_PLATE_GIRDER_WELDED } from '../../../constants/generated/coreK
 import { message } from 'antd';
 import { apiBase } from "../../../api"; // eslint-disable-line no-unused-vars
 import { openOsiFile } from "../../../datasources/userDataSource";
+import { getThrownErrorMessage } from "../../../utils/apiError";
 import { loadStateFromOsi } from "./osiLoader";
 import { downloadSectionCatalog } from "../../../datasources/sectionsDataSource";
 import { getModuleDesignPref } from "../../registry";
@@ -82,24 +83,20 @@ function UnifiedDropdownMenu({
         formData.append('file', file);
 
         const data = await openOsiFile(formData);
-        if (data.ok && data.success) {
-          loadStateFromOsi(data.inputs || {}, {
-            setInputs,
-            setDesignPrefOverrides,
-            setExtraState,
-            setSelectionStates,
-            setAllSelected,
-            setSelectedItems,
-            moduleConfig,
-            safeModuleData: contextData || {},
-          });
-          message.success('Input loaded from OSI');
-        } else {
-          message.error(data.error || 'Failed to open OSI file');
-        }
+        loadStateFromOsi(data.inputs || {}, {
+          setInputs,
+          setDesignPrefOverrides,
+          setExtraState,
+          setSelectionStates,
+          setAllSelected,
+          setSelectedItems,
+          moduleConfig,
+          safeModuleData: contextData || {},
+        });
+        message.success('Input loaded from OSI');
       } catch (err) {
         console.error('Error loading OSI file:', err);
-        message.error('Failed to open OSI file');
+        message.error(getThrownErrorMessage(err, 'Failed to open OSI file'));
       } finally {
         if (parentRef.current && element && parentRef.current.contains(element)) {
           parentRef.current.removeChild(element);

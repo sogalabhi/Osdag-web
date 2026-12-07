@@ -68,8 +68,8 @@ const ProjectsListCard = ({ projects: projectsProp = [], loading: loadingProp = 
   };
 
   const fetchProjectDetail = async (projectId) => {
+    // A failed request has already been thrown by apiClient with the backend's message.
     const data = await getProjectById(projectId);
-    if (!data.success) throw new Error(data.error || 'Failed to load project');
     return data.project;
   };
 

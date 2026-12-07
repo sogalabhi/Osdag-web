@@ -130,8 +130,10 @@ Welcome to the comprehensive Osdag-Web developer documentation. This index serve
 * **14.3 Snapshots and Known Issues:** `E2E_UPDATE=1`, the `defaults-drift` snapshots and `known-issues.mjs`.
 * **14.4 Writing a Spec:** The fixtures, waiting on what the page does, selector hooks.
 * **14.5 Limits:** What it cannot cover and what a CI job would need.
+* **14.6 Results of the Manual and Desktop Checks:** The full sweep, phone width, hyphenated connectivity names, the desktop examples, and what was not checked.
+* **14.7 CI:** The smoke job on every push and the nightly full sweep.
 
 ### Appendix: [Fixed & Resolved Issues Directory](./issues.md)
-* Tracking directory containing the statuses and fixes for architectural, storage, and security issues resolved in Chapters 1 to 3.
+* Tracking directory of the architecture, storage, security and UI issues: what was fixed (with the commit) and what is still open.
 
 

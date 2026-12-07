@@ -1,7 +1,16 @@
 import { useState, useEffect, useContext } from "react";
 import { Modal, Input, Button } from "antd";
+import { toast } from "react-toastify";
 import { ModuleContext } from "../../../context/ModuleState";
 import { isGuestUser } from "../../../utils/auth";
+import { MISSING_PARAMETERS_MESSAGE, validateCustomMaterial } from "../utils/customMaterialValidation";
+
+const FieldError = ({ message }) =>
+  message ? (
+    <div role="alert" style={{ color: "#c62828", fontSize: "12px", margin: "-8px 0 0 132px" }}>
+      {message}
+    </div>
+  ) : null;
 
 const CustomMaterialModal = ({
   showModal,
@@ -28,6 +37,8 @@ const CustomMaterialModal = ({
   });
   const [grade, setGrade] = useState("Cus____");
   const canSaveToDatabase = !isGuestUser();
+  const { errors: fieldErrors } = validateCustomMaterial(inputs);
+  const hasFieldErrors = Object.keys(fieldErrors).length > 0;
 
   useEffect(() => {
     let arr = "Cus____".split("_");
@@ -40,12 +51,13 @@ const CustomMaterialModal = ({
   }, [inputs]);
 
   const handleSubmit = async (inCache = true) => {
-    if (!inputs.fy_20 || !inputs.fy_20_40 || !inputs.fy_40 || !inputs.fu) {
-      alert("Please fill the missing parameters.");
+    const { errors, complete } = validateCustomMaterial(inputs);
+    if (Object.keys(errors).length > 0) {
+      toast.error(Object.values(errors)[0]);
       return;
     }
-
-    if (!validateInput(inputs)) {
+    if (!complete) {
+      toast.warning(MISSING_PARAMETERS_MESSAGE);
       return;
     }
 
@@ -69,7 +81,7 @@ const CustomMaterialModal = ({
       ];
 
       if (presentItemsInCaches.length > 0) {
-        alert("The material is already present");
+        toast.info("The material is already present");
         setShowModal(false);
         setGrade("Cus____");
         setInputs({
@@ -84,7 +96,7 @@ const CustomMaterialModal = ({
       const newData = prevData ? [...prevData, customSectionData] : [customSectionData];
 
       localStorage.setItem(key, JSON.stringify(newData));
-      alert("Data added successfully");
+      toast.success("Data added successfully");
       setInputValues({ ...inputValues, [targetField]: grade });
 
       manageDesignPreferences("material_update", {
@@ -122,23 +134,11 @@ const CustomMaterialModal = ({
         materialData: result?.data?.data ?? result?.data ?? { Grade: grade, ...inputs },
       });
       onRefetchModuleOptions?.();
-      alert("Material added successfully.");
+      toast.success("Material added successfully.");
       return true;
     }
-    alert(result?.error || "Failed to add custom material.");
+    toast.error(result?.error || "Failed to add custom material.");
     return false;
-  };
-
-  const validateInput = (vals) => {
-    const keys = ["fy_20", "fy_20_40", "fy_40", "fu"];
-    for (const key of keys) {
-      const value = vals[key];
-      if (value && isNaN(value)) {
-        alert("Invalid input. Please enter a valid number.");
-        return false;
-      }
-    }
-    return true;
   };
 
   const handleCancel = () => {
@@ -166,7 +166,7 @@ const CustomMaterialModal = ({
           key="db"
           type="dashed"
           onClick={() => handleSubmit(false)}
-          disabled={!canSaveToDatabase}
+          disabled={!canSaveToDatabase || hasFieldErrors}
         >
           Save to database
         </Button>,
@@ -186,33 +186,41 @@ const CustomMaterialModal = ({
           <Input
             value={inputs.fy_20}
             onChange={(e) => setInputs({ ...inputs, fy_20: e.target.value })}
+            status={fieldErrors.fy_20 ? "error" : undefined}
             style={{ flex: 1 }}
           />
         </div>
+        <FieldError message={fieldErrors.fy_20} />
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <label style={{ width: "120px", fontWeight: 500, fontSize: "13px" }}>Fy (20-40mm):</label>
           <Input
             value={inputs.fy_20_40}
             onChange={(e) => setInputs({ ...inputs, fy_20_40: e.target.value })}
+            status={fieldErrors.fy_20_40 ? "error" : undefined}
             style={{ flex: 1 }}
           />
         </div>
+        <FieldError message={fieldErrors.fy_20_40} />
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <label style={{ width: "120px", fontWeight: 500, fontSize: "13px" }}>Fy (&gt; 40mm):</label>
           <Input
             value={inputs.fy_40}
             onChange={(e) => setInputs({ ...inputs, fy_40: e.target.value })}
+            status={fieldErrors.fy_40 ? "error" : undefined}
             style={{ flex: 1 }}
           />
         </div>
+        <FieldError message={fieldErrors.fy_40} />
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <label style={{ width: "120px", fontWeight: 500, fontSize: "13px" }}>Fu:</label>
           <Input
             value={inputs.fu}
             onChange={(e) => setInputs({ ...inputs, fu: e.target.value })}
+            status={fieldErrors.fu ? "error" : undefined}
             style={{ flex: 1 }}
           />
         </div>
+        <FieldError message={fieldErrors.fu} />
       </div>
     </Modal>
   );

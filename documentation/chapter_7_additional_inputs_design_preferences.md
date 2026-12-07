@@ -6,7 +6,7 @@ Osdag-Web provides an advanced configuration panel known as **Additional Inputs*
 
 ## 7.1 The Additional Inputs Modal State Machine
 
-The preferences modal panel [DesignPrefSections.jsx](../frontend/src/modules/shared/components/DesignPrefSections.jsx) orchestrates draft edits, server validation, and override saves. The state is managed via two distinct layers:
+The preferences modal panel [DesignPrefSections.jsx](../frontend/src/modules/shared/components/DesignPrefSections.jsx) orchestrates draft edits, server validation, and override saves; [DesignPrefModal.jsx](../frontend/src/modules/shared/components/DesignPrefModal.jsx) is the antd modal around it and decides whether closing needs a question (see "Closing with unsaved changes" below). The state is managed via two distinct layers:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -32,13 +32,25 @@ The preferences modal panel [DesignPrefSections.jsx](../frontend/src/modules/sha
 ### 1. State Hooks
 * **`designPrefInputs`:** A local draft state containing the active tab inputs. This state is updated immediately as the user modifies values inside the modal tabs.
 * **`designPrefOverrides`:** The permanent overrides state stored in the parent page context. Draft values are only promoted to `designPrefOverrides` when the user clicks the **Save** button.
+* **`savedPrefInputs`:** The values the dialog last showed or saved: the answer of the latest `open`, `refresh`, `save` or defaults request. The dialog has unsaved changes when `designPrefInputs` differs from it (`prefsChanged` in [designPrefValidation.js](../frontend/src/modules/shared/utils/designPrefValidation.js), which ignores the order of keys, so an edit that was put back is no change).
 * **`sectionDetails`:** Stores structural characteristics (sectional area, radius of gyration, root/toe radii) resolved by the backend database for the active sections.
 
 ### 2. State Actions & Buttons
 * **Open Modal (`open`):** On mount, the modal dispatches a `POST` request to `/api/design-pref/sync/` with `operation: "open"` (core-keyed `inputs` and the module id, see section 2.3c) to retrieve the initial structural sections and material data.
 * **Defaults Button (`defaults`):** Fetches the default configuration parameters from `/api/design-pref/defaults/` and resets both the local draft inputs and active overrides.
-* **Discard/Cancel:** Closes the modal without applying modifications, discarding the local `designPrefInputs` draft.
+* **Closing (X, Escape, a click on the backdrop):** see "Closing with unsaved changes" below. **No** in that question closes the modal without applying modifications, discarding the local `designPrefInputs` draft.
 * **Save Button (`save`):** Triggers `saveCoreInputs()`. It checks that no value the dialog holds is blank (`findEmptyPrefField` in [designPrefValidation.js](../frontend/src/modules/shared/utils/designPrefValidation.js)), dispatches a sync query with `operation: "save"` to the backend, updates the parent context overrides, invalidates old design outputs (triggering a redesign requirement), and closes the modal.
+
+### 3. Closing with unsaved changes
+[DesignPrefModal.jsx](../frontend/src/modules/shared/components/DesignPrefModal.jsx) keeps a ref that `DesignPrefSections` updates through its `onDirtyChange` prop. When the user closes the dialog by the X, the Escape key or a click on the backdrop:
+
+* a locked dialog (`isInputLocked`) or one with no unsaved changes closes at once;
+* otherwise the confirmation "Do you want to save the changes?" opens (`UI_STRINGS.SAVE_CHANGES_MSG`, the question the desktop dialog asks from its `values_changed` flag): **Yes** saves and closes, **No** closes and drops the draft, **Cancel** returns to the dialog with the draft kept.
+
+Save and Defaults replace `savedPrefInputs` with the server's answer, so the dialog is clean after either. The tests are in `frontend/src/test/designPrefSections.test.jsx` ("unsaved changes", "closing the dialog"); Escape ends in the same `onCancel` as the X but cannot be driven there, because antd keys its open modals by one test id, so the browser check covers the key.
+
+### 4. Custom material strengths
+The Custom Material dialog ([CustomMaterialModal.jsx](../frontend/src/modules/shared/components/CustomMaterialModal.jsx)), opened from any material row, follows the desktop's Custom Material dialog (`MaterialValidator.is_valid_custom` in the desktop `Common.py`). `validateCustomMaterial` in [customMaterialValidation.js](../frontend/src/modules/shared/utils/customMaterialValidation.js) accepts each of Fy_20, Fy_20_40, Fy_40 and Fu as a whole number from 165 to 1500 MPa. A value outside it shows "Please select Fu in valid range!" (with the field's name) under the field and disables Save to database; a missing value gives "Please fill all missing parameters!". The backend checks the same range when it resolves a `Cus_` grade (`osdag_overrides.py`). The desktop's stricter per-grade check of fu and fy (290 to 639 MPa, "Select correct values for fu and fy!") sits in `UI_DESIGN_PREFERENCE.py` but its call in `ui_template.py` is commented out, so the desktop never runs it and the web does not port it.
 
 ---
 

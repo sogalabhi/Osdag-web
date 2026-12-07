@@ -158,6 +158,8 @@ Every backend call goes through the one `apiClient` (`utils/apiClient.js`), made
 | `sectionsDataSource.js` | Custom sections: the template and catalog downloads, import, add and delete all. |
 | `catalogDataSource.js` | The public catalog tree of the module menus. |
 
+A datasource function returns the body of a 2xx response as it is (or a result built from it); it does not check the body for an error, because `apiClient` already threw for every 4xx and 5xx. `datasourceResults.test.js` pins this. Messages to the user are `react-toastify` toasts (`toast.success`, `toast.error`, `toast.warning`, `toast.info`; the one `ToastContainer` is mounted in `App.jsx`) or antd `message` in the files that already used it. The app never calls `window.alert`.
+
 The helper that saves a response as a file (`triggerBrowserDownload`) is in `utils/download.js`, since the CSV and CAD exports use it too.
 
 ---

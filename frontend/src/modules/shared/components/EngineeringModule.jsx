@@ -8,7 +8,7 @@ import Logs from "./Logs";
 import FloatingNavBar from "./FloatingNavBar";
 import { DesignReportModal } from "./DesignReportModal";
 import { CustomizationModal } from "./CustomizationModal";
-import DesignPrefSections from "./DesignPrefSections";
+import DesignPrefModal from "./DesignPrefModal";
 import { DesignStatusModal } from "./DesignStatusModal";
 import HelpLinkModal from "./help/HelpLinkModal";
 import AboutOsdagModal from "./help/AboutOsdagModal";
@@ -36,6 +36,7 @@ import { useViewCamera } from "./cad";
 import { usePlateGirderOptimization } from "../hooks/usePlateGirderOptimization";
 import { isGuestUser } from "../../../utils/auth";
 import LabelText from "./outputDock/LabelText";
+import { getThrownErrorMessage } from "../../../utils/apiError";
 
 // Plotly is large; load the graph only when an optimization runs
 const OptimizationGraph = lazy(() => import("./OptimizationGraph"));
@@ -664,23 +665,19 @@ export const EngineeringModule = ({
         const formData = new FormData();
         formData.append("file", file);
         const data = await openOsiFile(formData);
-        if (data.ok && data.success) {
-          loadStateFromOsi(data.inputs || {}, {
-            setInputs,
-            setDesignPrefOverrides,
-            setExtraState,
-            setSelectionStates,
-            setAllSelected,
-            setSelectedItems,
-            moduleConfig,
-            safeModuleData: contextData || {},
-          });
-          message.success("Input loaded from OSI");
-        } else {
-          message.error(data.error || "Failed to open OSI file");
-        }
-      } catch {
-        message.error("Failed to open OSI file");
+        loadStateFromOsi(data.inputs || {}, {
+          setInputs,
+          setDesignPrefOverrides,
+          setExtraState,
+          setSelectionStates,
+          setAllSelected,
+          setSelectedItems,
+          moduleConfig,
+          safeModuleData: contextData || {},
+        });
+        message.success("Input loaded from OSI");
+      } catch (err) {
+        message.error(getThrownErrorMessage(err, "Failed to open OSI file"));
       } finally {
         if (document.body.contains(element)) {
           document.body.removeChild(element);
@@ -1473,41 +1470,25 @@ ${!isMobile ? (docks.output ? 'pr-0' : 'pr-[40px]') : ''}
       {/* Design Preferences Modal (Additional Inputs) */}
       {
         designPrefModalStatus && (
-          <Modal
-            title="Additional Inputs"
+          <DesignPrefModal
             open={designPrefModalStatus}
-            onCancel={() => {
-              if (isInputLocked) {
-                setDesignPrefModalStatus(false);
-              } else {
-                setConfirmationModal(true);
-              }
-            }}
-            footer={null}
-            minWidth={isMobile ? undefined : 1200}
-            width={isMobile ? '100%' : 1400}
-            maxHeight={isMobile ? '100%' : 1200}
-            mask={{ closable: false }}
-            className="[&_.ant-modal-header]:bg-transparent [&_.ant-modal-close]:right-4"
-          >
-            <DesignPrefSections
-              module={moduleConfig.designType}
-              moduleConfig={moduleConfig}
-              inputs={inputs}
-              setInputs={setInputs}
-              setDesignPrefModalStatus={setDesignPrefModalStatus}
-              designPrefOverrides={designPrefOverrides}
-              setDesignPrefOverrides={setDesignPrefOverrides}
-              confirmationModal={confirmationModal}
-              setConfirmationModal={setConfirmationModal}
-              isInputLocked={isInputLocked}
-              moduleMaterialList={materialList}
-              moduleLists={contextData}
-              isGuest={isGuestUser()}
-              onRefetchModuleOptions={refetchModuleOptions}
-              prefErrors={prefErrors}
-            />
-          </Modal>
+            isMobile={isMobile}
+            module={moduleConfig.designType}
+            moduleConfig={moduleConfig}
+            inputs={inputs}
+            setInputs={setInputs}
+            setDesignPrefModalStatus={setDesignPrefModalStatus}
+            designPrefOverrides={designPrefOverrides}
+            setDesignPrefOverrides={setDesignPrefOverrides}
+            confirmationModal={confirmationModal}
+            setConfirmationModal={setConfirmationModal}
+            isInputLocked={isInputLocked}
+            moduleMaterialList={materialList}
+            moduleLists={contextData}
+            isGuest={isGuestUser()}
+            onRefetchModuleOptions={refetchModuleOptions}
+            prefErrors={prefErrors}
+          />
         )
       }
 
