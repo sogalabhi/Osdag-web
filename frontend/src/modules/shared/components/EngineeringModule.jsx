@@ -29,7 +29,7 @@ import { loadStateFromOsi } from "../utils/osiLoader";
 import { getModuleDesignPref } from "../../registry";
 import { canOpenAdditionalInputs } from "../utils/designPrefOpenGuard";
 import { downloadCachedModelByFormat, downloadExportCadResponse, downloadCadSectionsAsStl } from "../utils/cadExport";
-import { KEY_DISP_SEATED_ANGLE, KEY_DISP_FINPLATE, KEY_DISP_CLEATANGLE, KEY_DISP_HEADERPLATE, KEY_DISP_BCENDPLATE } from "../../../constants/generated/coreKeys";
+import { KEY_DISP_SEATED_ANGLE, KEY_DISP_FINPLATE } from "../../../constants/generated/coreKeys";
 import { deleteAllCustomSections } from "../../../datasources/sectionsDataSource";
 import { openOsiFile } from "../../../datasources/userDataSource";
 import { useViewCamera } from "./cad";
@@ -76,7 +76,7 @@ export const EngineeringModule = ({
 
   const {
     output, outputLayout, designSafe, logs, rawCsvData, loading, renderBoolean, modelKey, status, setStatus,
-    screenshotTrigger, setScreenshotTrigger, cadModelPaths, hoverDict: ctxHoverDict,
+    screenshotTrigger, setScreenshotTrigger, cadModelPaths, cadRequestId, hoverDict: ctxHoverDict,
     fieldErrors, prefErrors, clearFieldError
   } = designStatus;
 
@@ -100,10 +100,16 @@ export const EngineeringModule = ({
   } = uiContext;
 
   const {
-    handleSubmit, performReset, saveOutput, clearDesignResults, loadSavedOutputs, service,
+    handleSubmit, runAutoDesign, performReset, saveOutput, clearDesignResults, service,
     resetModuleState, refetchModuleOptions, handleCreateDesignReport, handleCancelDesignReport,
     loadOutputs, loadCadModel
   } = actions;
+
+  const osiLoadSeqRef = useRef(0); // Unique token per .osi open, for one-shot auto design
+  const onOsiLoaded = useCallback((state) => {
+    osiLoadSeqRef.current += 1;
+    runAutoDesign(`osi:${osiLoadSeqRef.current}`, state);
+  }, [runAutoDesign]);
 
   const { handleCreateProject, projectCreationModal } = useProjectCreation({
     inputs,
@@ -292,7 +298,7 @@ export const EngineeringModule = ({
     location,
     setInputs,
     setDesignPrefOverrides,
-    loadSavedOutputs,
+    onLoaded: runAutoDesign,
     resetModuleState,
     clearDesignResults,
     resetDocks,
@@ -615,34 +621,18 @@ export const EngineeringModule = ({
     position: cameraPos,
   } = cameraSettings;
 
-  // Determine view options based on module config
-  const getViewOptions = () => {
-    if (moduleConfig.cadOptions) {
-      return moduleConfig.cadOptions || ["Model", "Beam", "Connector"];
-    }
-
-    if (moduleConfig.cameraKey === KEY_DISP_FINPLATE) {
-      return ["Model", "Beam", "Column", "Plate"];
-    }
-    else if (moduleConfig.cameraKey === KEY_DISP_CLEATANGLE) {
-      return ["Model", "Beam", "Column", "CleatAngle"]; // FIXED: Use CleatAngle instead of Connector
-    }
-    else if (moduleConfig.cameraKey === KEY_DISP_HEADERPLATE) {
-      return ["Model", "Beam", "Column", "Plate"];
-    }
-    else if (moduleConfig.cameraKey === KEY_DISP_SEATED_ANGLE) {
-      return ["Model", "Beam", "Column", "SeatedAngle"]; // FIXED: Use SeatedAngle instead of Connector
-    }
-    else if (moduleConfig.cameraKey === KEY_DISP_BCENDPLATE) {
-      return ["Model", "Beam", "Column", "End Plate"];
-    }
-
-    return moduleConfig.cadOptions || ["Model", "Beam", "Connector"];
-  };
+  // Every module config declares its CAD sections; the same list is sent to the design
+  // endpoint, so there is no per-camera fallback list here to drift out of sync.
+  const getViewOptions = () => moduleConfig.cadOptions || ["Model"];
 
   const options = getViewOptions();
 
   const triggerScreenshotCapture = () => {
+    const hasModel = renderBoolean && cadModelPaths && Object.keys(cadModelPaths).length > 0;
+    if (!hasModel) {
+      message.warning("No CAD image available. Run design first to generate the 3D model.");
+      return;
+    }
     setScreenshotTrigger(true);
   };
 
@@ -665,7 +655,7 @@ export const EngineeringModule = ({
         formData.append("file", file);
         const data = await openOsiFile(formData);
         if (data.ok && data.success) {
-          loadStateFromOsi(data.inputs || {}, {
+          const state = loadStateFromOsi(data.inputs || {}, {
             setInputs,
             setDesignPrefOverrides,
             setExtraState,
@@ -676,6 +666,7 @@ export const EngineeringModule = ({
             safeModuleData: contextData || {},
           });
           message.success("Input loaded from OSI");
+          onOsiLoaded(state);
         } else {
           message.error(data.error || "Failed to open OSI file");
         }
@@ -788,7 +779,8 @@ export const EngineeringModule = ({
           moduleId,
           inputValues,
           format,
-          "Model"
+          "Model",
+          cadRequestId
         );
 
         if (!result?.success || !result?.blob) {
@@ -813,8 +805,8 @@ export const EngineeringModule = ({
       return;
     }
     if (name === "Save 3D Model") {
-      const hasModelOrOutput = !!output || (cadModelPaths && Object.keys(cadModelPaths).length > 0);
-      if (!hasModelOrOutput) {
+      const hasModel = cadModelPaths && Object.keys(cadModelPaths).length > 0;
+      if (!hasModel) {
         message.warning("No 3D model available. Run design first to enable Save 3D Model.");
         return;
       }
@@ -838,6 +830,10 @@ export const EngineeringModule = ({
       });
     }
     if (name === "Download Outputs CSV" || name === "Save Outputs (.csv)") {
+      if (!rawCsvData || Object.keys(rawCsvData).length === 0) {
+        message.warning("No design outputs available. Run the design first.");
+        return;
+      }
       const moduleId = moduleConfig?.designType || inputs?.module || moduleConfig?.cameraKey || KEY_DISP_SEATED_ANGLE;
       const inputsDict = moduleConfig.buildSubmissionParams(inputs, allSelected, contextData || {}, extraState || {});
       return downloadRawOutputsCsv({
@@ -969,6 +965,7 @@ export const EngineeringModule = ({
                 moduleConfig={moduleConfig}
                 extraState={extraState}
                 designPrefOverrides={designPrefOverrides}
+                onOsiLoaded={onOsiLoaded}
               />
             ))}
 

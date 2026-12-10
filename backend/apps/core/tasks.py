@@ -107,9 +107,11 @@ def run_design_calculation_task(self, module_name: str, submodule_slug: str, inp
     Celery task to run the design calculation and build its 3D model.
 
     The design is calculated once. When it is safe, every CAD section and the hover
-    text are built from that same solved module, as the desktop app does. The result
-    holds the design outputs and logs plus the CAD files, so it is complete on its own;
-    the outputs are also sent over the task's WebSocket group as soon as they exist.
+    text are built from that same solved module, as the desktop app does. The module's
+    build list in `SECTION_MAPPINGS` decides which sections are built.
+    The result holds the design outputs and logs plus the CAD files, so it is complete
+    on its own; the outputs are also sent over the task's WebSocket group as soon as
+    they exist.
     """
     logger.info(f"Starting calculation task: {module_name}/{submodule_slug} (Task ID: {self.request.id})")
 
@@ -164,6 +166,9 @@ def run_design_calculation_task(self, module_name: str, submodule_slug: str, inp
         result['files'] = {}
         result['hover_dict'] = {}
         result['warnings'] = []
+        # The id the CAD files are named after, so a later export can reuse them instead of
+        # recalculating the design. None for a task without an id (a direct function call).
+        result['request_id'] = str(self.request.id) if self.request.id else None
 
         # The output dock is built from the solved module's own output list. Without a layout
         # the page falls back to the module's empty dock.
@@ -190,11 +195,12 @@ def run_design_calculation_task(self, module_name: str, submodule_slug: str, inp
             return result
 
         try:
+            build_sections = get_default_sections(module_name, submodule_slug)
             cad = generate_cad_models(
                 service_class=ServiceClass,
                 inputs=inputs,
                 module=solver,
-                sections=get_default_sections(module_name, submodule_slug),
+                sections=build_sections,
                 session_id=self.request.id,
             )
             result['files'] = cad['files']

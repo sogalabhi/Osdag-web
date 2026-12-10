@@ -1,7 +1,6 @@
-import { useEffect, useState, useRef } from "react";
-import { useParams } from "react-router";
+import { useState } from "react";
+import { useLocation, useParams } from "react-router";
 import { message } from "antd";
-import { toDesignDictionary } from "../utils/osiSave";
 import { mapServerFieldErrors } from "../utils/fieldErrors";
 import { validateFormFields } from "../utils/validation";
 
@@ -34,13 +33,20 @@ export const DESIGN_STATUS = {
  */
 export const useDesignSubmission = (service, moduleConfig) => {
   const params = useParams();
-  const projectId = params.projectId ? parseInt(params.projectId, 10) : null;
-  /// TODO: verify if this flow is ok or we need to add a save project and not auto save
-  const saveTimeoutRef = useRef(null);
-  const pendingSaveRef = useRef(null);
+  const location = useLocation();
+  // A project page may still be addressed as ?projectId= while the loader moves it to the path.
+  const projectId = (() => {
+    for (const raw of [params.projectId, new URLSearchParams(location.search).get("projectId")]) {
+      if (raw == null || raw === "") continue;
+      const value = parseInt(raw, 10);
+      if (!Number.isNaN(value)) return value;
+    }
+    return null;
+  })();
   const [designData, setDesignData] = useState({});
   const [designLogs, setDesignLogs] = useState([]);
   const [cadModelPaths, setCadModelPaths] = useState({});
+  const [cadRequestId, setCadRequestId] = useState(null);
   const [hoverDict, setHoverDict] = useState({});
   const [renderCadModel, setRenderCadModel] = useState(false);
   const [displayPDF, setDisplayPDF] = useState(false);
@@ -91,27 +97,8 @@ export const useDesignSubmission = (service, moduleConfig) => {
     setLoading(false);
     message.error(toast);
   };
-
-  // Cleanup/Flush pending save on unmount
-  useEffect(() => {
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-      if (pendingSaveRef.current && projectId && service.updateProject) {
-        service.updateProject(projectId, pendingSaveRef.current).catch(err => {
-          if (import.meta.env.DEV) {
-            console.error('[useDesignSubmission] Failed to save outputs on unmount:', err);
-          }
-        });
-      }
-    };
-  }, [projectId, service]);
-
   const submitDesign = async ({
     inputs,
-    dockInputs = null,
-    designPrefOverrides = null,
     selectionStates,
     allSelected,
     moduleData,
@@ -185,8 +172,8 @@ export const useDesignSubmission = (service, moduleConfig) => {
     });
     setLoading(true);
 
-    // Shows the calculated design and queues its project save. Runs for the early
-    // "design ready" message and again for the final result; the second call does nothing.
+    // Shows the calculated design. Runs for the early "design ready" message and again
+    // for the final result; the second call does nothing.
     let designShown = false;
     const showDesign = (designBody) => {
       if (designShown) return;
@@ -215,38 +202,6 @@ export const useDesignSubmission = (service, moduleConfig) => {
         return;
       }
 
-      if (projectId && service.updateProject) {
-        if (saveTimeoutRef.current) {
-          clearTimeout(saveTimeoutRef.current);
-        }
-
-        const savePayload = {
-          inputs_json: toDesignDictionary({
-            moduleConfig,
-            inputs: dockInputs || inputs,
-            allSelected,
-            contextData: lists,
-            extraState,
-            designPrefOverrides,
-          }),
-          outputs_json: designBody.data,
-        };
-        pendingSaveRef.current = savePayload;
-
-        saveTimeoutRef.current = setTimeout(async () => {
-          try {
-            await service.updateProject(projectId, savePayload);
-            pendingSaveRef.current = null;
-          } catch (err) {
-            if (import.meta.env.DEV) {
-              console.error('[useDesignSubmission] Failed to save outputs (debounced):', err);
-            }
-          } finally {
-            saveTimeoutRef.current = null;
-          }
-        }, 5000);
-      }
-
       setStatus({
         step: DESIGN_STATUS.CAD_GENERATING,
         message: 'Building 3D model...',
@@ -255,9 +210,11 @@ export const useDesignSubmission = (service, moduleConfig) => {
     };
 
     try {
-      // One request calculates the design and builds its 3D model. The outputs can arrive
-      // first (onDesignReady); the final result always holds both.
+      // One request calculates the design and builds its 3D model. The backend owns the
+      // build list; the config's cadOptions only drives the viewer's buttons.
       const designResult = await service.createDesign(moduleConfig.designType, param, {
+        // The backend saves the submitted inputs for an owned project; no delayed client save.
+        ...(projectId ? { project_id: projectId } : {}),
         onDesignReady: (earlyBody) => {
           if (earlyBody?.success === false || !earlyBody?.data) return;
           showDesign(earlyBody);
@@ -291,6 +248,8 @@ export const useDesignSubmission = (service, moduleConfig) => {
       }
 
       showDesign(designBody);
+      // The id the backend named this run's stored CAD files after; exports reuse them.
+      setCadRequestId(designBody?.request_id || null);
 
       if (designBody?.design_status === false) {
         const failMessage = "Design is unsafe / failed. Please inspect calculation logs for details.";
@@ -377,6 +336,7 @@ export const useDesignSubmission = (service, moduleConfig) => {
     setDesignData({});
     setDesignLogs([]);
     setCadModelPaths({});
+    setCadRequestId(null);
     setHoverDict({});
     setRenderCadModel(false);
     setRenderBoolean(false);
@@ -403,6 +363,7 @@ export const useDesignSubmission = (service, moduleConfig) => {
     setLogs(null);
     setRawCsvData({});
     setRenderBoolean(false);
+    setCadRequestId(null);
     setModelKey((prev) => prev + 1);
     setLoading(false);
     setStatus({
@@ -410,24 +371,6 @@ export const useDesignSubmission = (service, moduleConfig) => {
       message: '',
       error: null
     });
-  };
-
-  const loadSavedOutputs = (outputsData) => {
-    if (!outputsData || Object.keys(outputsData).length === 0) return;
-
-    const formattedOutput = {};
-    for (const [key, value] of Object.entries(outputsData)) {
-      const label = value?.label ?? key;
-      const val = value?.val ?? value?.value ?? value;
-      formattedOutput[key] = { label, val: val !== undefined && val !== null ? val : "" };
-    }
-
-    // A saved project keeps only the flat outputs, not the dock layout, so the dock
-    // shows the module's empty layout with its buttons disabled.
-    setOutput(formattedOutput);
-    setOutputLayout(null);
-    setDesignSafe(null);
-    setDisplayOutput(true);
   };
 
   // Outputs from a finished design that did not come through submitDesign (the plate girder
@@ -466,6 +409,7 @@ export const useDesignSubmission = (service, moduleConfig) => {
       normalizedFiles[mapped] = value;
     });
     setCadModelPaths(normalizedFiles);
+    setCadRequestId(null);
     setHoverDict(hover || {});
     setRenderCadModel(true);
     setRenderBoolean(true);
@@ -482,6 +426,7 @@ export const useDesignSubmission = (service, moduleConfig) => {
       paths: cadModelPaths,
       hover: hoverDict,
       render: renderCadModel,
+      requestId: cadRequestId,
     },
     displayPDF,
     setDisplayPDF,
@@ -506,7 +451,6 @@ export const useDesignSubmission = (service, moduleConfig) => {
     // helpers
     resetDesignState,
     clearDesignResults,
-    loadSavedOutputs,
     loadOutputs,
     loadCadModel,
     // per-field errors
