@@ -141,12 +141,6 @@ class RealDesignTests(SimpleTestCase):
         self.assertEqual(result["files"], {})
         self.assertEqual(result["hover_dict"], {})
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> 6b344a47e (clean up section naming and remove legacy endpoints)
-=======
     def test_end_plate_delivers_its_bolts_and_welds_through_the_model_manifest(self):
         """Loose parts beside the merged Model come from its manifest, not from a section list."""
         result = run_task(
@@ -158,7 +152,6 @@ class RealDesignTests(SimpleTestCase):
         self.assertIn("Bolt", result["files"])
         self.assertIn("Weld", result["files"])
 
->>>>>>> 0d86db1ec (feat: enhance CAD options to include bolts and welds for shear connections and update related tests)
     def test_struts_bolted_builds_the_plate_section_the_ui_offers(self):
         result = run_task(
             "compression-member", "struts-bolted",
@@ -177,11 +170,6 @@ class RealDesignTests(SimpleTestCase):
         self.assertNotIn("Endplate", result["files"])
         self.assertFalse(any(w.get("section") == "Endplate" for w in result["warnings"]))
 
-<<<<<<< HEAD
-=======
->>>>>>> 66d81a538 (Enhance CAD export functionality to reuse stored BREP files)
-=======
->>>>>>> 6b344a47e (clean up section naming and remove legacy endpoints)
     def test_result_names_the_run_and_every_section_is_stored_under_that_name(self):
         module_name, slug, directory, name = FIN_PLATE
         task_id = str(uuid.uuid4())

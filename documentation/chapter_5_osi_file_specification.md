@@ -82,15 +82,6 @@ The save request carries a project name next to the module id and the content; t
 ### 3. Validation and Error Handling
 
 The parser rejects JSON envelopes whose version is not `"1.0"`, malformed or non-object JSON, missing or invalid `module_id`, missing `name`, or non-object `inputs`. Flat YAML is rejected when it is not a mapping or does not contain `Module` (after also checking the lowercase `"module"` fallback). Invalid text is reported as `invalid_osi` with HTTP 400; missing upload content is `bad_request`. Upload parsing only deserializes the file: it does not validate the module's engineering inputs. The normal design submission pipeline performs that validation after the frontend hydrates the form and before the unified design task is queued.
-<<<<<<< HEAD
->>>>>>> 312a04f09 (docs(osdag): update project design and CAD architecture)
-=======
-### 3. Validation and Error Handling
-
-The parser rejects JSON envelopes whose version is not `"1.0"`, malformed or non-object JSON, missing or invalid `module_id`, missing `name`, or non-object `inputs`. Flat YAML is rejected when it is not a mapping or does not contain `Module` (after also checking the lowercase `"module"` fallback). Invalid text is reported as `invalid_osi` with HTTP 400; missing upload content is `bad_request`. Upload parsing only deserializes the file: it does not validate the module's engineering inputs. The normal design submission pipeline performs that validation after the frontend hydrates the form and before the unified design task is queued.
->>>>>>> 312a04f09 (docs(osdag): update project design and CAD architecture)
-=======
->>>>>>> 2efbeba13 (fix: resolve merge conflicts and clean up documentation and code structure)
 
 ---
 

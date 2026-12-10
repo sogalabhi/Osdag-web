@@ -219,10 +219,6 @@ describe("a safe design", () => {
     expect(updateProject).not.toHaveBeenCalled();
   });
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
   it("also reads a project id the page still holds in ?projectId=", async () => {
     const createDesign = vi.fn(async () => ok(safeBody()));
     const view = setup({ createDesign }, { queryProjectId: "7" });
@@ -230,11 +226,6 @@ describe("a safe design", () => {
     expect(createDesign.mock.calls[0][2].project_id).toBe(7);
   });
 
-<<<<<<< HEAD
-=======
->>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
-=======
->>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
   it("sends no project id for an unsaved design", async () => {
     const createDesign = vi.fn(async () => ok(safeBody()));
     const view = setup({ createDesign });
@@ -364,32 +355,8 @@ describe("results that do not come from a design", () => {
     act(() => view.result.current.resetDesignState());
     expect(view.result.current).toMatchObject({ output: null, outputLayout: null, designSafe: null, logs: null, designData: {}, designLogs: [], modelKey: 0 });
     expect(view.result.current.cadData).toEqual({ paths: {}, hover: {}, render: false, requestId: null });
-<<<<<<< HEAD
-=======
   });
 
-<<<<<<< HEAD
-  it("loadSavedOutputs shows a saved project's flat outputs with no dock layout, so its buttons stay off", () => {
-    const view = setup({ createDesign: vi.fn() });
-    act(() => view.result.current.loadSavedOutputs({ "Bolt.Diameter": { label: "Diameter (mm)", val: 16 }, B: 3 }));
-    expect(view.result.current.output).toEqual({ "Bolt.Diameter": { label: "Diameter (mm)", val: 16 }, B: { label: "B", val: 3 } });
-    expect(view.result.current.outputLayout).toBeNull();
-    expect(view.result.current.designSafe).toBeNull();
-    expect(view.result.current.displayOutput).toBe(true);
-    const { outputLayout, designSafe } = view.result.current;
-    expect(!!outputLayout && designSafe === true).toBe(false);
-  });
-
-  it("loadSavedOutputs does nothing for no outputs", () => {
-    const view = setup({ createDesign: vi.fn() });
-    act(() => view.result.current.loadSavedOutputs({}));
-    act(() => view.result.current.loadSavedOutputs(null));
-    expect(view.result.current.output).toBeNull();
->>>>>>> 66d81a538 (Enhance CAD export functionality to reuse stored BREP files)
-  });
-
-=======
->>>>>>> 8ce57ffc2 (refactor: remove legacy OsiFile and saved outputs)
   it("loadOutputs shows a finished design with the engine's layout as safe", () => {
     const view = setup({ createDesign: vi.fn() });
     act(() => view.result.current.loadOutputs(DATA, safeLayout()));

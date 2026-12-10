@@ -1,26 +1,8 @@
 import { useState } from "react";
-<<<<<<< HEAD
-<<<<<<< HEAD
 import { useLocation, useParams } from "react-router";
 import { message } from "antd";
-<<<<<<< HEAD
-<<<<<<< HEAD
-import { toDesignDictionary } from "../utils/osiSave";
 import { mapServerFieldErrors } from "../utils/fieldErrors";
 import { validateFormFields } from "../utils/validation";
-=======
->>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
-=======
-import { useParams } from "react-router";
-=======
-import { useLocation, useParams } from "react-router";
->>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
-import { message } from "antd";
->>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
-=======
-import { mapServerFieldErrors } from "../utils/fieldErrors";
-import { validateFormFields } from "../utils/validation";
->>>>>>> 2efbeba13 (fix: resolve merge conflicts and clean up documentation and code structure)
 
 /**
  * Status state machine types
@@ -51,10 +33,6 @@ export const DESIGN_STATUS = {
  */
 export const useDesignSubmission = (service, moduleConfig) => {
   const params = useParams();
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
   const location = useLocation();
   // A project page may still be addressed as ?projectId= while the loader moves it to the path.
   const projectId = (() => {
@@ -65,12 +43,6 @@ export const useDesignSubmission = (service, moduleConfig) => {
     }
     return null;
   })();
-<<<<<<< HEAD
-=======
-  const projectId = params.projectId ? parseInt(params.projectId, 10) : null;
->>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
-=======
->>>>>>> 71201c190 (feat: Implement auto-design functionality on .osi file load and enhance project input handling)
   const [designData, setDesignData] = useState({});
   const [designLogs, setDesignLogs] = useState([]);
   const [cadModelPaths, setCadModelPaths] = useState({});
@@ -125,30 +97,6 @@ export const useDesignSubmission = (service, moduleConfig) => {
     setLoading(false);
     message.error(toast);
   };
-<<<<<<< HEAD
-
-  // Cleanup/Flush pending save on unmount
-  useEffect(() => {
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-      if (pendingSaveRef.current && projectId && service.updateProject) {
-        service.updateProject(projectId, pendingSaveRef.current).catch(err => {
-          if (import.meta.env.DEV) {
-            console.error('[useDesignSubmission] Failed to save outputs on unmount:', err);
-          }
-        });
-      }
-    };
-  }, [projectId, service]);
-
-=======
->>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
-=======
->>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
-=======
->>>>>>> 2efbeba13 (fix: resolve merge conflicts and clean up documentation and code structure)
   const submitDesign = async ({
     inputs,
     selectionStates,
@@ -265,20 +213,8 @@ export const useDesignSubmission = (service, moduleConfig) => {
       // One request calculates the design and builds its 3D model. The backend owns the
       // build list; the config's cadOptions only drives the viewer's buttons.
       const designResult = await service.createDesign(moduleConfig.designType, param, {
-<<<<<<< HEAD
-        sections: moduleConfig.cadOptions,
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> 14b91af6b (Refactor CAD generation process and update related documentation)
         // The backend saves the submitted inputs for an owned project; no delayed client save.
         ...(projectId ? { project_id: projectId } : {}),
-=======
->>>>>>> 6b344a47e (clean up section naming and remove legacy endpoints)
-=======
-        // The backend saves the submitted inputs for an owned project; no delayed client save.
-        ...(projectId ? { project_id: projectId } : {}),
->>>>>>> 76860089e (Implement design submission with project ID handling and remove delayed saves)
         onDesignReady: (earlyBody) => {
           if (earlyBody?.success === false || !earlyBody?.data) return;
           showDesign(earlyBody);
