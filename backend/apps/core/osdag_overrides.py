@@ -22,20 +22,84 @@ from osdag_core.Common import MaterialValidator, fetch_row, row_override
 # Column order of the bundled SQLite tables after the leading "Id" column.
 # osdag_core reads rows by position, so this order must match the SQLite schema.
 _I_SECTION_COLUMNS = [
-    "Designation", "Mass", "Area", "D", "B", "tw", "T", "FlangeSlope", "R1", "R2",
-    "Iz", "Iy", "rz", "ry", "Zz", "Zy", "Zpz", "Zpy", "It", "Iw", "Source", "Type",
+    "Designation",
+    "Mass",
+    "Area",
+    "D",
+    "B",
+    "tw",
+    "T",
+    "FlangeSlope",
+    "R1",
+    "R2",
+    "Iz",
+    "Iy",
+    "rz",
+    "ry",
+    "Zz",
+    "Zy",
+    "Zpz",
+    "Zpy",
+    "It",
+    "Iw",
+    "Source",
+    "Type",
 ]
 SECTION_COLUMNS = {
     "Beams": _I_SECTION_COLUMNS,
     "Columns": _I_SECTION_COLUMNS,
     "Channels": [
-        "Designation", "Mass", "Area", "D", "B", "tw", "T", "FlangeSlope", "R1", "R2",
-        "Cy", "Iz", "Iy", "rz", "ry", "Zz", "Zy", "Zpz", "Zpy", "It", "Iw", "Source", "Type",
+        "Designation",
+        "Mass",
+        "Area",
+        "D",
+        "B",
+        "tw",
+        "T",
+        "FlangeSlope",
+        "R1",
+        "R2",
+        "Cy",
+        "Iz",
+        "Iy",
+        "rz",
+        "ry",
+        "Zz",
+        "Zy",
+        "Zpz",
+        "Zpy",
+        "It",
+        "Iw",
+        "Source",
+        "Type",
     ],
     "Angles": [
-        "Designation", "Mass", "Area", "a", "b", "t", "R1", "R2", "Cz", "Cy", "Iz", "Iy",
-        "Alpha", "lumax", "lvmin", "rz", "ry", "rumax", "rvmin", "Zz", "Zy", "Zpz", "Zpy",
-        "It", "Source", "Type",
+        "Designation",
+        "Mass",
+        "Area",
+        "a",
+        "b",
+        "t",
+        "R1",
+        "R2",
+        "Cz",
+        "Cy",
+        "Iz",
+        "Iy",
+        "Alpha",
+        "lumax",
+        "lvmin",
+        "rz",
+        "ry",
+        "rumax",
+        "rvmin",
+        "Zz",
+        "Zy",
+        "Zpz",
+        "Zpy",
+        "It",
+        "Source",
+        "Type",
     ],
 }
 
@@ -152,10 +216,6 @@ def user_id_from_request(request) -> Optional[int]:
     if user is not None and getattr(user, "is_authenticated", False):
         return user.id
 
-    from apps.core.middleware.firebase_auth import FirebaseAuthentication
+    from apps.core.auth.helpers import user_id_from_request as resolve_user_id
 
-    try:
-        result = FirebaseAuthentication().authenticate(request)
-    except Exception:
-        return None
-    return result[0].id if result else None
+    return resolve_user_id(request)

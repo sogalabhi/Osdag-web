@@ -3,6 +3,7 @@ Shared utilities for module endpoints
 Handles authentication, guest mode, and project saving logic
 Used by all parent module ViewSets (shear_connection, moment_connection, etc.)
 """
+
 import logging
 from typing import Optional, Dict, Any
 from django.http import HttpRequest
@@ -16,30 +17,27 @@ def is_guest_user(request: HttpRequest) -> bool:
     """
     Check if the current user is a guest user.
     Guests don't send authentication tokens, so they are unauthenticated.
-    
+
     Args:
         request: Django HTTP request object
-        
+
     Returns:
         bool: True if user is guest, False otherwise
     """
-    return not (hasattr(request, 'user') and request.user.is_authenticated)
+    return not (hasattr(request, "user") and request.user.is_authenticated)
 
 
 def get_user_email(request: HttpRequest) -> Optional[str]:
     """
     Get user email from request (JWT token or user object).
-    
+
     Args:
         request: Django HTTP request object
-        
+
     Returns:
         str or None: User email if available, None otherwise
     """
-    user_email = getattr(request.user, 'email', None)
-    if not user_email and hasattr(request, 'auth') and isinstance(request.auth, dict):
-        user_email = request.auth.get('email')
-    return user_email
+    return getattr(request.user, "email", None)
 
 
 def save_to_project(
@@ -52,39 +50,32 @@ def save_to_project(
 
     The project's module was set when it was created, and Recent Projects opens it by that
     module id, so saving inputs must not change it.
-    
+
     Args:
         project_id: ID of the project to update
         user_email: Email of the project owner (for verification)
         inputs: Design input parameters (JSON-serializable dict)
-        
+
     Returns:
         dict: Result dictionary with 'saved', 'project_id', and optional 'error' keys
     """
     try:
         project = Project.objects.get(id=project_id, user_email=user_email)
-        
+
         # Update project with latest inputs
         project.inputs_json = inputs
-        project.save(update_fields=['inputs_json', 'updated_at'])
-        
-        return {
-            'saved': True,
-            'project_id': project_id
-        }
+        project.save(update_fields=["inputs_json", "updated_at"])
+
+        return {"saved": True, "project_id": project_id}
     except Project.DoesNotExist:
         return {
-            'saved': False,
-            'project_id': project_id,
-            'error': 'Project not found or access denied'
+            "saved": False,
+            "project_id": project_id,
+            "error": "Project not found or access denied",
         }
     except Exception:
         logger.exception("Could not save the inputs to project %s", project_id)
-        return {
-            'saved': False,
-            'project_id': project_id,
-            'error': INTERNAL_ERROR_MESSAGE
-        }
+        return {"saved": False, "project_id": project_id, "error": INTERNAL_ERROR_MESSAGE}
 
 
 def handle_design_request(
@@ -92,19 +83,19 @@ def handle_design_request(
     inputs: Dict[str, Any],
     project_id: Optional[int],
     submodule_slug: str,
-    module_name: Optional[str] = None
+    module_name: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Handle authentication and project saving logic for design requests.
     This is a convenience function that combines guest checking and project saving.
-    
+
     Args:
         request: Django HTTP request object
         inputs: Design input parameters
         project_id: Optional project ID to save to
         submodule_slug: URL slug of the sub-module
         module_name: Optional parent module name
-        
+
     Returns:
         dict: Context dictionary with:
             - 'is_guest': bool
@@ -113,21 +104,17 @@ def handle_design_request(
     """
     is_guest = is_guest_user(request)
     user_email = get_user_email(request) if not is_guest else None
-    
-    context = {
-        'is_guest': is_guest,
-        'user_email': user_email,
-        'project_result': None
-    }
-    
+
+    context = {"is_guest": is_guest, "user_email": user_email, "project_result": None}
+
     # Handle project saving if project_id provided and user is authenticated
     if project_id:
         if is_guest:
-            context['project_result'] = {
-                'saved': False,
-                'project_id': project_id,
-                'error': 'Guest users cannot save to projects',
-                'error_code': 'guest_not_allowed',
+            context["project_result"] = {
+                "saved": False,
+                "project_id": project_id,
+                "error": "Guest users cannot save to projects",
+                "error_code": "guest_not_allowed",
             }
         elif user_email:
             result = save_to_project(
@@ -135,17 +122,17 @@ def handle_design_request(
                 user_email=user_email,
                 inputs=inputs,
             )
-            if result.get('error') == 'Project not found or access denied':
-                result['error_code'] = 'not_found'
-            context['project_result'] = result
+            if result.get("error") == "Project not found or access denied":
+                result["error_code"] = "not_found"
+            context["project_result"] = result
         else:
-            context['project_result'] = {
-                'saved': False,
-                'project_id': project_id,
-                'error': 'User email not found',
-                'error_code': 'permission_denied',
+            context["project_result"] = {
+                "saved": False,
+                "project_id": project_id,
+                "error": "User email not found",
+                "error_code": "permission_denied",
             }
-    
+
     return context
 
 
@@ -161,7 +148,7 @@ def _unknown_material_response(inputs, user_id):
     """400 response when a material grade cannot be resolved, else None."""
     error = unknown_material_error(inputs, user_id)
     if error:
-        return error_response('bad_request', error, status.HTTP_400_BAD_REQUEST, success=False)
+        return error_response("bad_request", error, status.HTTP_400_BAD_REQUEST, success=False)
     return None
 
 
@@ -179,10 +166,10 @@ def _project_id_response(raw_project_id):
         value = None
     if value is None or value <= 0:
         return None, error_response(
-            'bad_request',
-            'project_id must be a positive integer',
+            "bad_request",
+            "project_id must be a positive integer",
             status.HTTP_400_BAD_REQUEST,
-            fields={'project_id': 'Expected a positive integer project id'},
+            fields={"project_id": "Expected a positive integer project id"},
             success=False,
         )
     return value, None
@@ -193,16 +180,16 @@ def trigger_async_design(module_name: str, submodule_slug: str, ServiceClass, re
     Triggers asynchronous design calculations using Celery.
     """
     if not ServiceClass:
-        return error_response('submodule_not_found', f'Sub-module {submodule_slug} not found', 404)
+        return error_response("submodule_not_found", f"Sub-module {submodule_slug} not found", 404)
 
-    inputs = request.data.get('inputs', request.data)
+    inputs = request.data.get("inputs", request.data)
     user_id = user_id_from_request(request)
-    project_id, project_error = _project_id_response(request.data.get('project_id'))
+    project_id, project_error = _project_id_response(request.data.get("project_id"))
     if project_error is not None:
         return project_error
 
     # A bad request is a 400 here, with every bad key in `fields`, not a failed task later.
-    input_model = getattr(ServiceClass, 'input_model', None)
+    input_model = getattr(ServiceClass, "input_model", None)
     if input_model is not None:
         # The task fills the Additional Inputs the request lacks before it validates; so do we.
         input_model.validate_request(fill_request_prefs(inputs))
@@ -216,60 +203,69 @@ def trigger_async_design(module_name: str, submodule_slug: str, ServiceClass, re
         inputs=inputs,
         project_id=project_id,
         submodule_slug=submodule_slug,
-        module_name=module_name
+        module_name=module_name,
     )
 
     # An owned project must exist before the task is queued. A guest's project id is ignored
     # above (it never reaches save_to_project), so guest designs still work.
-    project_result = context.get('project_result') or {}
-    error_code = project_result.get('error_code')
-    if error_code == 'not_found':
+    project_result = context.get("project_result") or {}
+    error_code = project_result.get("error_code")
+    if error_code == "not_found":
         return error_response(
-            'not_found', 'Project not found or access denied',
-            status.HTTP_404_NOT_FOUND, success=False,
+            "not_found",
+            "Project not found or access denied",
+            status.HTTP_404_NOT_FOUND,
+            success=False,
         )
-    if error_code == 'permission_denied':
+    if error_code == "permission_denied":
         return error_response(
-            'permission_denied', project_result.get('error') or 'You cannot save to this project',
-            status.HTTP_403_FORBIDDEN, success=False,
+            "permission_denied",
+            project_result.get("error") or "You cannot save to this project",
+            status.HTTP_403_FORBIDDEN,
+            success=False,
         )
 
     task = run_design_calculation_task.delay(
         module_name=module_name,
         submodule_slug=submodule_slug,
         inputs=inputs,
-        project_id=project_id if not context.get('is_guest') else None,
-        user_email=context.get('user_email'),
+        project_id=project_id if not context.get("is_guest") else None,
+        user_email=context.get("user_email"),
         user_id=user_id,
     )
-    
-    response_data = {
-        "success": True,
-        "task_id": task.id,
-        "status": "PENDING"
-    }
-    
-    if context.get('project_result'):
-        response_data['project_saved'] = context['project_result'].get('saved')
-        if context['project_result'].get('project_id'):
-            response_data['project_id'] = context['project_result']['project_id']
-        if context['project_result'].get('error'):
-            response_data['project_error'] = context['project_result']['error']
-            
+
+    response_data = {"success": True, "task_id": task.id, "status": "PENDING"}
+
+    if context.get("project_result"):
+        response_data["project_saved"] = context["project_result"].get("saved")
+        if context["project_result"].get("project_id"):
+            response_data["project_id"] = context["project_result"]["project_id"]
+        if context["project_result"].get("error"):
+            response_data["project_error"] = context["project_result"]["error"]
+
     return Response(response_data, status=status.HTTP_202_ACCEPTED)
 
 
-def trigger_async_report(module_name: str, submodule_slug: str, module_id_map: dict, request) -> Response:
+def trigger_async_report(
+    module_name: str, submodule_slug: str, module_id_map: dict, request
+) -> Response:
     """
     Triggers asynchronous LaTeX report generation using Celery.
     """
     module_id = module_id_map.get(submodule_slug) if module_id_map else submodule_slug
     if not module_id:
-        return error_response('unsupported_report', f"Report generation is not supported for {module_name} sub-module '{submodule_slug}'", status.HTTP_400_BAD_REQUEST, success=False)
+        return error_response(
+            "unsupported_report",
+            f"Report generation is not supported for {module_name} sub-module '{submodule_slug}'",
+            status.HTTP_400_BAD_REQUEST,
+            success=False,
+        )
 
     input_values = request.data.get("input_values") or request.data.get("inputs")
     if not input_values:
-        return error_response('missing_field', "input_values are required", status.HTTP_400_BAD_REQUEST, success=False)
+        return error_response(
+            "missing_field", "input_values are required", status.HTTP_400_BAD_REQUEST, success=False
+        )
 
     user_id = user_id_from_request(request)
     material_error = _unknown_material_response(input_values, user_id)
@@ -292,11 +288,7 @@ def trigger_async_report(module_name: str, submodule_slug: str, module_id_map: d
         mapped_data["images"] = request.data.get("images")
 
     task = run_report_generation_task.delay(mapped_data, user_id=user_id)
-    
-    return Response({
-        "success": True,
-        "task_id": task.id,
-        "status": "PENDING"
-    }, status=status.HTTP_202_ACCEPTED)
 
-
+    return Response(
+        {"success": True, "task_id": task.id, "status": "PENDING"}, status=status.HTTP_202_ACCEPTED
+    )

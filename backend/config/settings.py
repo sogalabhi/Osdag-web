@@ -302,14 +302,24 @@ def _num_proxies() -> int:
     return value
 
 
+# Authentication provider. Application code resolves this dotted path through
+# apps.core.auth.factory.get_auth_provider(); switching providers is a settings
+# change plus a new AuthProvider implementation.
+AUTH_PROVIDER = os.getenv(
+    "AUTH_PROVIDER",
+    "apps.core.auth.providers.firebase.FirebaseProvider",
+)
+# Optional explicit path to the Firebase service-account JSON. When empty the
+# provider checks the historical locations under backend/.
+FIREBASE_CREDENTIALS_PATH = os.getenv("FIREBASE_CREDENTIALS_PATH", "")
+
+
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.core.utils.api_errors.exception_handler",
     "DEFAULT_PARSER_CLASSES": [
         "rest_framework.parsers.JSONParser",
     ],
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        "apps.core.middleware.firebase_auth.FirebaseAuthentication",
-    ),
+    "DEFAULT_AUTHENTICATION_CLASSES": ("apps.core.auth.authentication.ProviderAuthentication",),
     "DEFAULT_PERMISSION_CLASSES": ("apps.core.permissions.IsEmailVerifiedIfAuthenticated",),
     # Used by ScopedRateThrottle on section import/export views only.
     # Global limits protect the guest (AllowAny) design/CAD/report endpoints from abuse.
