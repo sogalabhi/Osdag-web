@@ -4,6 +4,7 @@ Each handler is forced to raise ``RuntimeError("secret-internal-detail")``. The 
 generic message with the stable ``internal_error`` code, and the server log has the exception.
 Expected user errors keep their own specific message.
 """
+
 import asyncio
 import importlib
 import json
@@ -13,8 +14,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from apps.core import consumers, signals, tasks, views
 from apps.core.api.design import report_customization_api as report_api
-from apps.core.models import OsiFile, Project
-from apps.core.tests.auth_utils import authenticated_as
+from apps.core.models import Project
+from apps.core.tests.auth_utils import authenticated_as, fake_auth_provider
+from apps.core.auth.errors import AuthProviderError, InvalidTokenError
 from apps.core.utils import cad_helpers, module_helpers
 from apps.core.utils.api_errors import INTERNAL_ERROR_MESSAGE, failure_result
 from apps.core.utils.errors import MissingKeyError
@@ -77,7 +79,9 @@ def api(user):
 def test_save_osi_from_inputs_hides_an_internal_failure(caplog):
     with patch("apps.core.api.projects.osi_api.build_osi_payload", boom):
         response = APIClient().post(
-            "/api/save-osi-from-inputs/", {"name": "n", "module_id": "Fin Plate Connection", "inputs": {}}, format="json"
+            "/api/save-osi-from-inputs/",
+            {"name": "n", "module_id": "Fin Plate Connection", "inputs": {}},
+            format="json",
         )
     assert_generic(response, caplog)
 
@@ -110,12 +114,6 @@ def test_open_osi_upload_gives_a_fixed_message_for_a_bad_file(content):
     assert "unclosed" not in json.dumps(response.json())
 
 
-def test_open_osi_by_id_hides_an_internal_failure(api, caplog):
-    with patch.object(OsiFile.objects, "get", boom):
-        response = api.get("/api/open-osi/1/")
-    assert_generic(response, caplog)
-
-
 def test_project_osi_download_hides_an_internal_failure(api, caplog):
     with patch.object(Project.objects, "get", boom):
         response = api.get("/api/projects/1/osi")
@@ -141,7 +139,9 @@ def test_project_handlers_hide_an_internal_failure(api, caplog, method, url, man
     assert_generic(response, caplog)
 
 
-@pytest.mark.parametrize("field, value", [("name", "x" * 201), ("module", "m" * 201), ("name", None), ("name", 5)])
+@pytest.mark.parametrize(
+    "field, value", [("name", "x" * 201), ("module", "m" * 201), ("name", None), ("name", 5)]
+)
 def test_creating_a_project_with_unusable_text_is_a_400_with_the_field(api, field, value):
     data = {"name": "p", field: value}
     response = api.post("/api/projects/", data, format="json")
@@ -186,22 +186,23 @@ def test_options_hide_an_internal_failure(family, url, caplog):
 # Accounts and sign-in ---------------------------------------------------------------------
 
 
-def test_firebase_login_hides_an_internal_failure(caplog):
-    with patch.object(views.firebase_auth, "verify_id_token", boom):
+def test_auth_sync_hides_an_internal_failure(caplog):
+    with fake_auth_provider() as provider:
+        provider.add_error("t", AuthProviderError(SECRET))
         response = APIClient().post("/api/auth/firebase-login/", {"token": "t"}, format="json")
     assert_generic(response, caplog)
 
 
-def test_firebase_login_with_a_malformed_token_is_a_400():
-    with patch.object(views.firebase_auth, "verify_id_token", side_effect=ValueError("bad token")):
+def test_auth_sync_with_a_malformed_token_is_a_400():
+    with fake_auth_provider() as provider:
+        provider.add_error("t", InvalidTokenError("bad token"))
         response = APIClient().post("/api/auth/firebase-login/", {"token": "t"}, format="json")
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "invalid_token"
 
 
 def test_delete_account_hides_an_internal_failure(api, caplog):
-    with patch("apps.core.api.auth.delete_account_api.firebase_auth.delete_user"), \
-            patch.object(Project.objects, "filter", boom):
+    with fake_auth_provider(), patch.object(Project.objects, "filter", boom):
         response = api.delete("/api/auth/delete-account/")
     assert_generic(response, caplog)
 
@@ -218,7 +219,9 @@ def test_export_data_hides_an_internal_failure(api, caplog):
 def test_design_preference_sync_hides_an_internal_failure(caplog):
     with patch("apps.core.api.design.design_pref_sync_api.merge_design_pref_sync", boom):
         response = APIClient().post(
-            "/api/design-preferences/sync/", {"module_id": KEY_DISP_FINPLATE, "inputs": {}}, format="json"
+            "/api/design-preferences/sync/",
+            {"module_id": KEY_DISP_FINPLATE, "inputs": {}},
+            format="json",
         )
     assert_generic(response, caplog)
 
@@ -226,7 +229,9 @@ def test_design_preference_sync_hides_an_internal_failure(caplog):
 def test_design_preference_defaults_hides_an_internal_failure(caplog):
     with patch("apps.core.api.design.design_pref_defaults_api.build_design_pref_defaults", boom):
         response = APIClient().post(
-            "/api/design-preferences/defaults/", {"module_id": KEY_DISP_FINPLATE, "inputs": {}}, format="json"
+            "/api/design-preferences/defaults/",
+            {"module_id": KEY_DISP_FINPLATE, "inputs": {}},
+            format="json",
         )
     assert_generic(response, caplog)
 
@@ -245,9 +250,15 @@ class _CadServiceMissingFile:
 
 def test_cad_warnings_carry_no_exception_text_or_paths(caplog):
     with patch.object(cad_helpers, "_build_hover_dict", return_value={}):
-        failed = cad_helpers.generate_cad_models(_CadService, {}, None, sections=["Model"], session_id="s")
-        missing = cad_helpers.generate_cad_models(_CadServiceMissingFile, {}, None, sections=["Model"], session_id="s")
-    assert failed["warnings"] == [{"section": "Model", "error": "The CAD model could not be generated."}]
+        failed = cad_helpers.generate_cad_models(
+            _CadService, {}, None, sections=["Model"], session_id="s"
+        )
+        missing = cad_helpers.generate_cad_models(
+            _CadServiceMissingFile, {}, None, sections=["Model"], session_id="s"
+        )
+    assert failed["warnings"] == [
+        {"section": "Model", "error": "The CAD model could not be generated."}
+    ]
     assert SECRET not in json.dumps(failed)
     assert was_logged(caplog)
     assert missing["warnings"] == [{"section": "Model", "error": "The CAD file was not created."}]
@@ -255,7 +266,9 @@ def test_cad_warnings_carry_no_exception_text_or_paths(caplog):
 
 
 REPORT_ID = "AbCdEfGhIjKlMnOp"
-TEX = "\\documentclass{article}\n\\begin{document}\n\\section{Input Parameters}\nx\n\\end{document}\n"
+TEX = (
+    "\\documentclass{article}\n\\begin{document}\n\\section{Input Parameters}\nx\n\\end{document}\n"
+)
 
 
 @pytest.fixture
@@ -288,16 +301,25 @@ def test_parse_sections_hides_an_internal_failure(report_storage, caplog):
 
 def test_customize_report_hides_an_internal_failure(report_storage, caplog):
     with patch.object(report_api.LaTeXFilter, "filter_content", boom):
-        response = _post(report_api.CustomizeReport, {"report_id": REPORT_ID, "selected_sections": []})
+        response = _post(
+            report_api.CustomizeReport, {"report_id": REPORT_ID, "selected_sections": []}
+        )
     _assert_generic_data(response, caplog)
 
 
-def test_a_failed_pdf_compile_does_not_return_the_compiler_output(report_storage, monkeypatch, caplog):
+def test_a_failed_pdf_compile_does_not_return_the_compiler_output(
+    report_storage, monkeypatch, caplog
+):
     def fake_run(cmd, **kwargs):
-        return types.SimpleNamespace(returncode=1, stdout=f"stdout {SECRET}", stderr=f"/srv/app/path {SECRET}")
+        return types.SimpleNamespace(
+            returncode=1, stdout=f"stdout {SECRET}", stderr=f"/srv/app/path {SECRET}"
+        )
 
     monkeypatch.setattr(report_api.subprocess, "run", fake_run)
-    response = _post(report_api.CustomizeReport, {"report_id": REPORT_ID, "selected_sections": ["Input Parameters"]})
+    response = _post(
+        report_api.CustomizeReport,
+        {"report_id": REPORT_ID, "selected_sections": ["Input Parameters"]},
+    )
     assert response.status_code == 500
     assert response.data["error"]["message"] == "PDF compilation failed"
     assert SECRET not in json.dumps(response.data)
@@ -348,8 +370,11 @@ SERVICE_MODULES = [
 def _service(module_path):
     module = importlib.import_module(module_path)
     cls = next(
-        value for value in vars(module).values()
-        if isinstance(value, type) and value.__module__ == module.__name__ and hasattr(value, "calculate")
+        value
+        for value in vars(module).values()
+        if isinstance(value, type)
+        and value.__module__ == module.__name__
+        and hasattr(value, "calculate")
     )
     return module, cls
 
@@ -376,7 +401,10 @@ def test_a_service_result_keeps_the_message_for_invalid_input(module_path):
 
 def test_failure_result_shape():
     assert failure_result(MissingKeyError("k"), "ctx") == {
-        "data": {}, "logs": [], "success": False, "error": "Please specify k in input values."
+        "data": {},
+        "logs": [],
+        "success": False,
+        "error": "Please specify k in input values.",
     }
 
 
@@ -435,8 +463,10 @@ def test_task_postrun_broadcast_hides_a_failed_task(caplog):
 def test_cad_error_of_a_design_task_carries_no_exception_text():
     from apps.core.tests.test_design_task_cad import FakeService
 
-    with patch.object(tasks, "get_service_class", return_value=FakeService), \
-            patch.object(cad_helpers, "generate_cad_models", boom):
+    with (
+        patch.object(tasks, "get_service_class", return_value=FakeService),
+        patch.object(cad_helpers, "generate_cad_models", boom),
+    ):
         result = tasks.run_design_calculation_task.apply(
             kwargs={"module_name": "shear-connection", "submodule_slug": "fin-plate", "inputs": {}}
         ).get()
@@ -459,13 +489,17 @@ def test_optimization_start_failure_message_has_no_exception_text(caplog):
     task = MagicMock()
     task.delay.side_effect = RuntimeError(SECRET)
     limits = "apps.modules.flexure_member.submodules.plate_girder.optimization_limits"
-    with patch.object(consumers, "_user_id_from_token", AsyncMock(return_value=None)), \
-            patch.object(consumers, "_unknown_material_error", AsyncMock(return_value=None)), \
-            patch(f"{limits}.optimization_input_error", return_value=None), \
-            patch(f"{limits}.client_ident", return_value="test-client"), \
-            patch(f"{limits}.acquire_run_slot", return_value=True), \
-            patch(f"{limits}.release_run_slot"), \
-            patch("apps.modules.flexure_member.submodules.plate_girder.tasks.run_pso_optimization", task):
+    with (
+        patch.object(consumers, "_user_id_from_token", AsyncMock(return_value=None)),
+        patch.object(consumers, "_unknown_material_error", AsyncMock(return_value=None)),
+        patch(f"{limits}.optimization_input_error", return_value=None),
+        patch(f"{limits}.client_ident", return_value="test-client"),
+        patch(f"{limits}.acquire_run_slot", return_value=True),
+        patch(f"{limits}.release_run_slot"),
+        patch(
+            "apps.modules.flexure_member.submodules.plate_girder.tasks.run_pso_optimization", task
+        ),
+    ):
         asyncio.run(consumer.receive_json({"type": "start_optimization", "data": {}}))
     sent = consumer.send_json.call_args.args[0]
     assert sent["type"] == "error"
@@ -479,8 +513,10 @@ def test_optimization_error_message_has_no_exception_text_or_traceback():
     layer = MagicMock()
     layer.send = AsyncMock()
     task = types.SimpleNamespace(request=types.SimpleNamespace(id="t"))
-    with patch.object(pso, "get_channel_layer", return_value=layer), \
-            patch.object(pso, "create_optimization_input", boom):
+    with (
+        patch.object(pso, "get_channel_layer", return_value=layer),
+        patch.object(pso, "create_optimization_input", boom),
+    ):
         with pytest.raises(RuntimeError):
             pso._run_pso_optimization(task, "chan", {})
     message = layer.send.call_args.args[1]

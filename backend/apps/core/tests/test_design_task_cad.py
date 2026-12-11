@@ -32,10 +32,8 @@ def fixture_inputs(directory, name):
 
 
 def run_task(module_name, submodule_slug, inputs, task_id=None):
-    result = run_design_calculation_task.apply(
-        kwargs={"module_name": module_name, "submodule_slug": submodule_slug, "inputs": inputs},
-        task_id=task_id,
-    )
+    kwargs = {"module_name": module_name, "submodule_slug": submodule_slug, "inputs": inputs}
+    result = run_design_calculation_task.apply(kwargs=kwargs, task_id=task_id)
     return result.get()
 
 
@@ -84,9 +82,16 @@ class RealDesignTests(SimpleTestCase):
         module_name, slug, directory, name = FIN_PLATE
         with CountingMain() as counter:
             result = run_task(module_name, slug, fixture_inputs(directory, name))
+        self.assertTrue(result["success"])
+        self.assertTrue(result["data"])
+        self.assertIsInstance(result["logs"], list)
         self.assertTrue(result["design_status"])
         self.assertEqual(counter.count, 1)
         self.assertEqual(set(result["files"]), FIN_PLATE_SECTIONS)
+        # The viewer's Plate view looks for the bolts, and the model needs its welds: the
+        # named parts are what it renders once the merged Model mesh is skipped.
+        self.assertIn("Bolt", result["files"])
+        self.assertIn("Weld", result["files"])
         self.assertTrue(result["hover_dict"])
         self.assertNotIn("cad_error", result)
 
@@ -136,6 +141,56 @@ class RealDesignTests(SimpleTestCase):
         self.assertEqual(result["files"], {})
         self.assertEqual(result["hover_dict"], {})
 
+    def test_end_plate_delivers_its_bolts_and_welds_through_the_model_manifest(self):
+        """Loose parts beside the merged Model come from its manifest, not from a section list."""
+        result = run_task(
+            "moment-connection", "beam-beam-end-plate",
+            fixture_inputs("moment_connection__beam_beam_end_plate", "defaults-all"),
+        )
+        self.assertTrue(result.get("design_status"))
+        self.assertNotIn("cad_error", result)
+        self.assertIn("Bolt", result["files"])
+        self.assertIn("Weld", result["files"])
+
+    def test_struts_bolted_builds_the_plate_section_the_ui_offers(self):
+        result = run_task(
+            "compression-member", "struts-bolted",
+            fixture_inputs("compression_member__struts_bolted", "defaults-all"),
+        )
+        self.assertTrue(result.get("design_status"))
+        self.assertNotIn("cad_error", result)
+        for section in ("Model", "Member", "Plate"):
+            self.assertIn(section, result["files"])
+
+    def test_tension_builds_no_endplate_section(self):
+        result = run_task(
+            "tension-member", "bolted",
+            fixture_inputs("tension_member__bolted", "defaults-all"),
+        )
+        self.assertNotIn("Endplate", result["files"])
+        self.assertFalse(any(w.get("section") == "Endplate" for w in result["warnings"]))
+
+    def test_result_names_the_run_and_every_section_is_stored_under_that_name(self):
+        module_name, slug, directory, name = FIN_PLATE
+        task_id = str(uuid.uuid4())
+        result = run_task(module_name, slug, fixture_inputs(directory, name), task_id=task_id)
+        self.assertEqual(result["request_id"], task_id)
+        for section in FIN_PLATE_SECTIONS:
+            stored = Path.cwd() / "file_storage" / "cad_models" / f"{task_id}_{section}.brep"
+            self.assertTrue(stored.is_file(), stored)
+
+
+class ShearConnectionDefaultSectionTests(SimpleTestCase):
+    """The module's own build list keeps the parts the viewer looks for."""
+
+    def test_the_defaults_keep_the_bolts_and_welds_the_viewer_looks_for(self):
+        for slug in ("fin-plate", "cleat-angle", "header-plate", "seated-angle"):
+            with self.subTest(slug=slug):
+                self.assertIn("Bolt", cad_helpers.get_default_sections("shear-connection", slug))
+        for slug in ("fin-plate", "header-plate"):
+            with self.subTest(slug=slug):
+                self.assertIn("Weld", cad_helpers.get_default_sections("shear-connection", slug))
+
 
 class StubbedServiceTests(SimpleTestCase):
     def setUp(self):
@@ -179,6 +234,15 @@ class StubbedServiceTests(SimpleTestCase):
         generate.assert_not_called()
         self.assertFalse(result["success"])
         self.assertEqual(result["files"], {})
+
+    def test_calculation_exception_returns_generic_error_and_builds_no_cad(self):
+        with patch.object(FakeService, "calculate", side_effect=RuntimeError("solver failed")), \
+                patch.object(cad_helpers, "generate_cad_models") as generate:
+            result = run_task("shear-connection", "fin-plate", {})
+        generate.assert_not_called()
+        self.assertFalse(result["success"])
+        self.assertEqual(result["error"], tasks.INTERNAL_ERROR_MESSAGE)
+        self.assertEqual(result["data"], {})
 
 
 class EarlyMessageTests(SimpleTestCase):

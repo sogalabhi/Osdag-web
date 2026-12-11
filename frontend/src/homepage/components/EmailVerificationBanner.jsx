@@ -1,13 +1,17 @@
 import { Alert, Button, Space } from 'antd';
 import { MailOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import { useState, useEffect } from 'react';
-import { resendEmailVerification } from '../../utils/firebaseAuth';
+import { useAuth } from '../../context/AuthContext';
 
 /**
  * Email Verification Banner Component
- * Shows persistent banner for unverified users with restrictions message
+ * Shows persistent banner for unverified users with restrictions message.
+ *
+ * The check re-reads the provider user and updates the auth context, so a newly
+ * verified email hides the banner without reloading the page.
  */
 export const EmailVerificationBanner = ({ user, onVerified }) => {
+  const { refreshUser, sendVerificationEmail } = useAuth();
   const [isResending, setIsResending] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [emailVerified, setEmailVerified] = useState(user?.emailVerified || false);
@@ -23,19 +27,16 @@ export const EmailVerificationBanner = ({ user, onVerified }) => {
   }, [resendCooldown]);
 
   // Check verification status when window regains focus
-  // Firebase doesn't automatically push verification status, so we need to reload
   useEffect(() => {
     const handleFocus = async () => {
       if (user && !user.emailVerified) {
         try {
-          await user.reload();
-          const verified = user.emailVerified;
+          const refreshed = await refreshUser();
+          const verified = Boolean(refreshed?.emailVerified);
           setEmailVerified(verified);
-          
+
           if (verified && onVerified) {
             onVerified();
-            // Reload page to update entire app state
-            window.location.reload();
           }
         } catch (error) {
           console.error('Error reloading user:', error);
@@ -45,7 +46,7 @@ export const EmailVerificationBanner = ({ user, onVerified }) => {
 
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
-  }, [user, onVerified]);
+  }, [user, onVerified, refreshUser]);
 
   // Periodic check for verification status (every 5 seconds)
   useEffect(() => {
@@ -53,13 +54,12 @@ export const EmailVerificationBanner = ({ user, onVerified }) => {
 
     const checkVerification = async () => {
       try {
-        await user.reload();
-        const verified = user.emailVerified;
+        const refreshed = await refreshUser();
+        const verified = Boolean(refreshed?.emailVerified);
         setEmailVerified(verified);
-        
+
         if (verified && onVerified) {
           onVerified();
-          window.location.reload();
         }
       } catch (error) {
         console.error('Error checking verification status:', error);
@@ -72,7 +72,7 @@ export const EmailVerificationBanner = ({ user, onVerified }) => {
     // Check every 5 seconds
     const interval = setInterval(checkVerification, 5000);
     return () => clearInterval(interval);
-  }, [user, emailVerified, onVerified]);
+  }, [user, emailVerified, onVerified, refreshUser]);
 
   // Update state when user changes
   useEffect(() => {
@@ -84,7 +84,7 @@ export const EmailVerificationBanner = ({ user, onVerified }) => {
 
     setIsResending(true);
     try {
-      await resendEmailVerification(user);
+      await sendVerificationEmail();
       // Localized success messaging handled via parent if needed
       setResendCooldown(60); // 60 second cooldown
     } catch (error) {
@@ -139,4 +139,3 @@ export const EmailVerificationBanner = ({ user, onVerified }) => {
     />
   );
 };
-

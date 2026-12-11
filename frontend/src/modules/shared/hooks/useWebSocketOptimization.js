@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { getAccessToken } from '../../../utils/apiClient';
 
-// The Firebase token lets the server use the signed-in user's custom materials.
+// The provider credential lets the server use the signed-in user's custom materials.
 // It travels in the message rather than the URL, which servers log. Guests send none.
 const sendStartMessage = async (ws, inputData) => {
   const token = await getAccessToken();

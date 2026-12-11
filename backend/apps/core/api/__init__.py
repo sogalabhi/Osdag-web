@@ -1,17 +1,13 @@
 """
 Core API package - Re-exports
 """
-# Auth exports
-from .auth.user_view import (
-    SaveInputFileView
-)
 from .auth.delete_account_api import DeleteAccountAPIView
 from .auth.export_data_api import ExportUserDataAPIView
 from .auth.my_data_api import MyDataAPIView
 
 # Project exports
 from .projects.project_api import ProjectAPI, ProjectDetailAPI, ProjectByNameAPI
-from .projects.osi_api import SaveOsiFromInputs, OpenOsiUpload, OpenOsiById, ProjectOsiDownload
+from .projects.osi_api import SaveOsiFromInputs, OpenOsiUpload, ProjectOsiDownload
 
 # Design exports
 from .design.design_pref_api import DesignPreference
@@ -23,7 +19,6 @@ from .design.core_images_api import CoreImageView
 from .design.report_customization_api import ParseReportSections, CustomizeReport
 
 # CAD exports
-from .cad.cad_model_api import CADGeneration
 from .cad.cad_model_download import CADDownload
 from .cad.cad_model_export import CADExport
 
@@ -32,19 +27,18 @@ from .modules.modules_api import GetModules
 
 __all__ = [
     # Auth
-    'SaveInputFileView',
     'DeleteAccountAPIView',
     'ExportUserDataAPIView',
     'MyDataAPIView',
     # Projects
     'ProjectAPI', 'ProjectDetailAPI', 'ProjectByNameAPI',
-    'SaveOsiFromInputs', 'OpenOsiUpload', 'OpenOsiById', 'ProjectOsiDownload',
+    'SaveOsiFromInputs', 'OpenOsiUpload', 'ProjectOsiDownload',
     # Design
     'DesignPreference', 'DesignPreferenceSync', 'DesignPreferenceDefaults', 'MaterialDetails', 'CompanyLogoView',
     'CreateDesignReport', 'CoreImageView',
     'ParseReportSections', 'CustomizeReport',
     # CAD
-    'CADGeneration', 'CADDownload', 'CADExport',
+    'CADDownload', 'CADExport',
     # Modules
     'GetModules',
 ]

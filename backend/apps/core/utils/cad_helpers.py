@@ -1,6 +1,8 @@
 """
 CAD Generation Helper Functions
-Extracted from legacy cad_model_api.py for reuse in new module-based endpoints
+
+Builds every CAD section and the hover text from a design that has already been
+calculated, so the design is not calculated again for the 3D model.
 """
 import logging
 import os
@@ -12,23 +14,28 @@ from osdag_core.Common import KEY_D, KEY_GRD
 
 logger = logging.getLogger(__name__)
 
-
 # Sections to build for each module/submodule. Every name here must be one the module's
-# create_cad_model accepts and can build.
+# create_cad_model accepts and can build. The frontend's `cadOptions` are only the viewer's
+# buttons; these lists decide what the design task builds. The shear connections list Bolt
+# and Weld because their adapters write no parts manifest, so the viewer can only show parts
+# that were built as sections.
 SECTION_MAPPINGS = {
     'shear-connection': {
+        # The shear connections that weld build a separate Weld part; the cleat and seated
+        # angles are bolted and their adapters return nothing for "Weld". Bolt and Weld have
+        # no viewer button of their own, so these lists add them beyond `cadOptions`.
         'fin-plate': ['Model', 'Beam', 'Column', 'Plate', 'Bolt', 'Weld'],
         'cleat-angle': ['Model', 'Beam', 'Column', 'cleatAngle', 'Bolt'],
         'header-plate': ['Model', 'Beam', 'Column', 'Plate', 'Bolt', 'Weld'],
         'seated-angle': ['Model', 'Beam', 'Column', 'SeatedAngle', 'Bolt'],
     },
     'moment-connection': {
-        'beam-beam-cover-plate-bolted': ['Model', 'Beam', 'CoverPlate', 'Bolt'],
-        'beam-beam-cover-plate-welded': ['Model', 'Beam', 'Weld'],
-        'beam-beam-end-plate': ['Model', 'Beam', 'Connector', 'Bolt', 'Weld'],
-        'beam-column-end-plate': ['Model', 'Beam', 'Column', 'Connector', 'Bolt', 'Weld'],
-        'column-column-cover-plate-bolted': ['Model', 'Column', 'CoverPlate', 'Bolt'],
-        'column-column-cover-plate-welded': ['Model', 'Column', 'CoverPlate', 'Weld'],
+        'beam-beam-cover-plate-bolted': ['Model', 'Beam', 'CoverPlate'],
+        'beam-beam-cover-plate-welded': ['Model', 'Beam', 'CoverPlate'],
+        'beam-beam-end-plate': ['Model', 'Beam', 'Connector'],
+        'beam-column-end-plate': ['Model', 'Beam', 'Column', 'Connector'],
+        'column-column-cover-plate-bolted': ['Model', 'Column', 'CoverPlate'],
+        'column-column-cover-plate-welded': ['Model', 'Column', 'CoverPlate'],
         'column-column-end-plate': ['Model', 'Column', 'Connector'],
     },
     'simple-connection': {
@@ -42,8 +49,8 @@ SECTION_MAPPINGS = {
         'welded': ['Model', 'Member', 'Plate'],
     },
     'flexure-member': {
-        'simply-supported-beam': ['Model', 'Beam'],
-        'on-cantilever': ['Model', 'Beam'],
+        'simply-supported-beam': ['Model'],
+        'on-cantilever': ['Model'],
         'purlin': ['Model'],
         'plate-girder': ['Model', 'Web', 'Top Flange', 'Bottom Flange', 'Stiffeners'],
     },
@@ -51,7 +58,7 @@ SECTION_MAPPINGS = {
         'base-plate': ['Model', 'Column', 'Plate', 'Welds', 'Bolts', 'Concrete', 'Grout'],
     },
     'compression-member': {
-        'struts-bolted': ['Model', 'Member'],
+        'struts-bolted': ['Model', 'Member', 'Plate'],
         'struts-welded': ['Model', 'Member', 'Plate'],
         'axially-loaded-column': ['Model'],
     },

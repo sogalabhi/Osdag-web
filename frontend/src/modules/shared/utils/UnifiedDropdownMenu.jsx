@@ -10,7 +10,7 @@ import { getModuleDesignPref } from "../../registry";
 import { toDesignDictionary, getOsiSaveIdentity } from "./osiSave";
 import { buildLogFileContent } from "./logExport";
 import { canOpenAdditionalInputs } from "./designPrefOpenGuard";
-import { isGuestUser } from "../../../utils/auth";
+import { useAuth } from "../../../context/AuthContext";
 
 function UnifiedDropdownMenu({
   label,
@@ -41,8 +41,10 @@ function UnifiedDropdownMenu({
   extraState = {},
   designPrefOverrides = {},
   setCreateDesignReportBool = null,
+  onOsiLoaded = null,
 }) {
   const service = useEngineeringService();
+  const { isGuest } = useAuth();
 
   const [isOpen, setIsOpen] = useState(false);
   const [openSubmenu, setOpenSubmenu] = useState(null);
@@ -83,7 +85,7 @@ function UnifiedDropdownMenu({
 
         const data = await openOsiFile(formData);
         if (data.ok && data.success) {
-          loadStateFromOsi(data.inputs || {}, {
+          const state = loadStateFromOsi(data.inputs || {}, {
             setInputs,
             setDesignPrefOverrides,
             setExtraState,
@@ -94,6 +96,7 @@ function UnifiedDropdownMenu({
             safeModuleData: contextData || {},
           });
           message.success('Input loaded from OSI');
+          onOsiLoaded?.(state);
         } else {
           message.error(data.error || 'Failed to open OSI file');
         }
@@ -341,7 +344,6 @@ function UnifiedDropdownMenu({
       {isOpen && (
         <div className="absolute top-full left-0 bg-white border border-[#ccc] border-t-0 min-w-52 z-[1]">
           {dropdown.map((option, index) => {
-            const isGuest = isGuestUser();
             const isCreateProject = option.name === "Create Project";
             const isDesignReport = option.name === "Create Design Report" || option.name === "Save Design Report";
             const isSave3dModel = option.name === "Save 3D Model";

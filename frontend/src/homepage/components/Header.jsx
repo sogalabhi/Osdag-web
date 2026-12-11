@@ -3,7 +3,6 @@ import { useNavigate } from "react-router";
 import { toast } from 'react-toastify';
 import { findModule, getModuleRoute, loadModuleConfigs, MENU_GROUPS, getMenuSections } from '../../modules/registry';
 import { KEY_DISP_FINPLATE } from '../../constants/generated/coreKeys';
-import { isGuestUser } from '../../utils/auth';
 import { useAuth } from '../../context/AuthContext';
 import { searchProjects, getProjectById, deleteProject } from '../../datasources/userDataSource';
 import { downloadSectionCatalog, importSectionXlsx } from '../../datasources/sectionsDataSource';
@@ -39,7 +38,7 @@ const Header = ({ setshowSideBar, active }) => {
   const fileInputRef = useRef(null);
   const xlsxInputRef = useRef(null);
   const navigate = useNavigate();
-  const { logout, user: firebaseUser } = useAuth();
+  const { logout, user, isGuest } = useAuth();
   const [activeSubmenu, setActiveSubmenu] = useState(null);
   const [showAbout, setShowAbout] = useState(false);
   const [showAskQuestion, setShowAskQuestion] = useState(false);
@@ -115,12 +114,9 @@ const Header = ({ setshowSideBar, active }) => {
     return () => window.clearTimeout(id);
   }, [showThemeTooltip]);
 
-  // Check if user is a guest
-  const isGuest = isGuestUser();
-
   // Get user display name and email
-  const userDisplayName = firebaseUser?.displayName || firebaseUser?.email?.split('@')[0] || '';
-  const userEmail = firebaseUser?.email || '';
+  const userDisplayName = user?.displayName || user?.email?.split('@')[0] || '';
+  const userEmail = user?.email || '';
   // Get initial: from displayName, or email first letter, or 'G' for guest
   const userInitial = userDisplayName
     ? userDisplayName[0].toUpperCase()
@@ -143,7 +139,7 @@ const Header = ({ setshowSideBar, active }) => {
 
   // Handle GDPR account soft-deletion
   const handleDeleteAccount = async () => {
-    const userEmailStr = firebaseUser?.email || '';
+    const userEmailStr = user?.email || '';
     if (deleteConfirmText.trim() !== userEmailStr) {
       setDeleteError(`Please type your exact email address: ${userEmailStr}`);
       return;
@@ -1293,11 +1289,11 @@ const Header = ({ setshowSideBar, active }) => {
 
             <div className="mb-4">
               <label className="block text-sm font-semibold mb-2 text-black dark:text-white">
-                Type your email to confirm deletion: <span className="font-mono text-xs block text-gray-500 mt-0.5">{firebaseUser?.email}</span>
+                Type your email to confirm deletion: <span className="font-mono text-xs block text-gray-500 mt-0.5">{user?.email}</span>
               </label>
               <input
                 type="text"
-                placeholder={firebaseUser?.email || ""}
+                placeholder={user?.email || ""}
                 value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
                 className="w-full p-2.5 border rounded focus:outline-none focus:ring-2 focus:ring-red-500 text-sm dark:bg-gray-800 dark:border-gray-700 text-black dark:text-white"
@@ -1317,7 +1313,7 @@ const Header = ({ setshowSideBar, active }) => {
               </button>
               <button
                 onClick={handleDeleteAccount}
-                disabled={isDeleting || deleteConfirmText.trim() !== (firebaseUser?.email || '')}
+                disabled={isDeleting || deleteConfirmText.trim() !== (user?.email || '')}
                 className="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {isDeleting ? "Deleting..." : "Request Deletion"}

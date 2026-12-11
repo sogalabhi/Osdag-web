@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiClient = vi.hoisted(() => vi.fn());
 vi.mock("../utils/apiClient", () => ({ apiClient, subscribeToTask: vi.fn() }));
-vi.mock("../utils/auth", () => ({ isGuestUser: () => true }));
 vi.mock("../context/AuthContext", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
 import { ModuleContext } from "../context/ModuleState";

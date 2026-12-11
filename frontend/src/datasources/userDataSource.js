@@ -1,5 +1,5 @@
 /**
- * What belongs to the signed-in user: the account (Firebase sync), the saved projects, and the
+ * What belongs to the signed-in user: the account sync, the saved projects, and the
  * .osi files a design is saved to and opened from.
  */
 import { apiClient } from "../utils/apiClient";
@@ -10,9 +10,12 @@ import { AUTH, OSI, PROJECTS } from "./endpoints";
 // ----------------------
 
 /**
- * Sync a Firebase user to the Django backend using an ID token.
+ * Sync the signed-in provider identity to the Django backend using its token.
+ *
+ * The endpoint path is the historical `firebase-login`, kept for compatibility;
+ * the request and response are provider-neutral.
  */
-export async function firebaseLoginWithToken(idToken) {
+export async function syncUserWithToken(idToken) {
   const res = await apiClient(AUTH.firebaseLogin, {
     method: "POST",
     body: JSON.stringify({ token: idToken }),

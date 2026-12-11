@@ -51,9 +51,10 @@ const safeBody = (over = {}) => ({
 const ok = (body) => ({ status: 200, body });
 
 /** The hook under a router, optionally at a project's URL; `service` is the fake design service. */
-const setup = (service, { module = finPlate, projectId = null } = {}) => {
+const setup = (service, { module = finPlate, projectId = null, queryProjectId = null } = {}) => {
+  const entry = projectId ? `/design/${projectId}` : `/design${queryProjectId ? `?projectId=${queryProjectId}` : ""}`;
   const wrapper = ({ children }) => (
-    <MemoryRouter initialEntries={[projectId ? `/design/${projectId}` : "/design"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/design" element={children} />
         <Route path="/design/:projectId" element={children} />
@@ -101,6 +102,7 @@ describe("a safe design", () => {
     expect(createDesign).toHaveBeenCalledTimes(1);
     const [designType, params, options] = createDesign.mock.calls[0];
     expect(designType).toBe(finPlate.config.designType);
+    expect(options.sections).toBeUndefined();
     const state = caseState(finPlate, "customized");
     expect(params).toEqual(finPlate.config.buildSubmissionParams(state.inputs, state.allSelected, LISTS, state.extraState));
     expect(typeof options.onDesignReady).toBe("function");
@@ -137,6 +139,17 @@ describe("a safe design", () => {
     expect(view.result.current.renderBoolean).toBe(true);
     expect(view.result.current.modelKey).toBe(1);
     expect(view.result.current.loading).toBe(false);
+  });
+
+  it("reads the CAD files from the design result and makes no separate CAD request", async () => {
+    const createDesign = vi.fn(async () => ok(safeBody({ request_id: "run-1" })));
+    const createCad = vi.fn();
+    const view = setup({ createDesign, createCad });
+    await view.submit();
+    expect(createDesign).toHaveBeenCalledTimes(1);
+    expect(createCad).not.toHaveBeenCalled();
+    expect(view.result.current.cadData.paths).toEqual({ Beam: "/files/beam.glb", Column: "/files/column.glb", other: "/files/other.glb" });
+    expect(view.result.current.cadData.requestId).toBe("run-1");
   });
 
   it("walks the status from the request to complete, then back to idle", async () => {
@@ -194,30 +207,30 @@ describe("a safe design", () => {
     expect(view.result.current.output).not.toBeNull();
   });
 
-  it("saves a project's outputs five seconds after a safe design, and only the latest", async () => {
+  it("sends the active project's id with the design request, without a delayed save", async () => {
     vi.useFakeTimers();
+    const createDesign = vi.fn(async () => ok(safeBody()));
     const updateProject = vi.fn(async () => ({}));
-    const view = setup({ createDesign: async () => ok(safeBody()), updateProject }, { projectId: "5" });
+    const view = setup({ createDesign, updateProject }, { projectId: "5" });
     await view.submit();
-    expect(updateProject).not.toHaveBeenCalled();
-    await act(async () => { await vi.advanceTimersByTimeAsync(4900); });
-    expect(updateProject).not.toHaveBeenCalled();
-    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
-    expect(updateProject).toHaveBeenCalledTimes(1);
-    expect(updateProject.mock.calls[0][0]).toBe(5);
-    expect(updateProject.mock.calls[0][1].outputs_json).toBe(DATA);
-    expect(updateProject.mock.calls[0][1].inputs_json).toBeTruthy();
-  });
-
-  it("saves nothing for an unsafe design, or when there is no project", async () => {
-    vi.useFakeTimers();
-    const updateProject = vi.fn(async () => ({}));
-    const unsafe = setup({ createDesign: async () => ok(safeBody({ design_status: false })), updateProject }, { projectId: "5" });
-    await unsafe.submit();
-    const noProject = setup({ createDesign: async () => ok(safeBody()), updateProject });
-    await noProject.submit();
+    expect(createDesign.mock.calls[0][2].project_id).toBe(5);
+    // The backend saves the inputs; the browser never PUTs the project after a design.
     await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
     expect(updateProject).not.toHaveBeenCalled();
+  });
+
+  it("also reads a project id the page still holds in ?projectId=", async () => {
+    const createDesign = vi.fn(async () => ok(safeBody()));
+    const view = setup({ createDesign }, { queryProjectId: "7" });
+    await view.submit();
+    expect(createDesign.mock.calls[0][2].project_id).toBe(7);
+  });
+
+  it("sends no project id for an unsaved design", async () => {
+    const createDesign = vi.fn(async () => ok(safeBody()));
+    const view = setup({ createDesign });
+    await view.submit();
+    expect(createDesign.mock.calls[0][2]).not.toHaveProperty("project_id");
   });
 });
 
@@ -341,25 +354,7 @@ describe("results that do not come from a design", () => {
     const view = await designed();
     act(() => view.result.current.resetDesignState());
     expect(view.result.current).toMatchObject({ output: null, outputLayout: null, designSafe: null, logs: null, designData: {}, designLogs: [], modelKey: 0 });
-    expect(view.result.current.cadData).toEqual({ paths: {}, hover: {}, render: false });
-  });
-
-  it("loadSavedOutputs shows a saved project's flat outputs with no dock layout, so its buttons stay off", () => {
-    const view = setup({ createDesign: vi.fn() });
-    act(() => view.result.current.loadSavedOutputs({ "Bolt.Diameter": { label: "Diameter (mm)", val: 16 }, B: 3 }));
-    expect(view.result.current.output).toEqual({ "Bolt.Diameter": { label: "Diameter (mm)", val: 16 }, B: { label: "B", val: 3 } });
-    expect(view.result.current.outputLayout).toBeNull();
-    expect(view.result.current.designSafe).toBeNull();
-    expect(view.result.current.displayOutput).toBe(true);
-    const { outputLayout, designSafe } = view.result.current;
-    expect(!!outputLayout && designSafe === true).toBe(false);
-  });
-
-  it("loadSavedOutputs does nothing for no outputs", () => {
-    const view = setup({ createDesign: vi.fn() });
-    act(() => view.result.current.loadSavedOutputs({}));
-    act(() => view.result.current.loadSavedOutputs(null));
-    expect(view.result.current.output).toBeNull();
+    expect(view.result.current.cadData).toEqual({ paths: {}, hover: {}, render: false, requestId: null });
   });
 
   it("loadOutputs shows a finished design with the engine's layout as safe", () => {

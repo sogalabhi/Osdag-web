@@ -45,13 +45,17 @@ export async function fetchOutputLayout(moduleKey) {
  * `onDesignReady(body)` is called with the calculated design (same shape as `body`, no 3D
  * model yet) as soon as it is ready, if the client is connected in time. The returned
  * `body` always has everything.
+ *
+ * `project_id` is the saved project whose inputs the backend should update on submission.
  */
-export async function createDesign(moduleKey, inputs, { onDesignReady } = {}) {
+export async function createDesign(moduleKey, inputs, { onDesignReady, project_id } = {}) {
   const slug = getModuleSlug(moduleKey);
   const url = MODULES.design(slug);
+  const payload = { inputs };
+  if (project_id != null) payload.project_id = project_id;
   const res = await apiClient(url, {
     method: "POST",
-    body: JSON.stringify({ inputs }),
+    body: JSON.stringify(payload),
   });
   
   if (res.status === 202) {
@@ -96,17 +100,22 @@ export async function downloadCad(format) {
 }
 
 /**
- * Export CAD for requested format by regenerating from input_values.
+ * Export CAD for requested format. When `requestId` names the design run that
+ * produced the model, the backend converts the stored geometry instead of
+ * recalculating the design.
  */
-export async function exportCad(module_id, input_values, format, section = "Model") {
+export async function exportCad(module_id, input_values, format, section = "Model", requestId = null) {
+  const body = {
+    module_id,
+    section,
+    format,
+    input_values,
+  };
+  if (requestId) body.request_id = requestId;
+
   const res = await apiClient(CAD.export, {
     method: "POST",
-    body: JSON.stringify({
-      module_id,
-      section,
-      format,
-      input_values,
-    }),
+    body: JSON.stringify(body),
   });
 
   if (!res.ok) {
