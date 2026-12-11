@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import DashboardSectionCard from './DashboardSectionCard';
 import ProjectsListCard from './ProjectsListCard';
 import ModulesListCard from './ModulesListCard';
-import { isGuestUser } from '../../utils/auth';
+import { useAuth } from '../../context/AuthContext';
 import { listProjects, deleteProject as deleteProjectApi } from "../../datasources/userDataSource";
 
 const MainContent = () => {
-  const isGuest = isGuestUser();
+  const { isGuest } = useAuth();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
 

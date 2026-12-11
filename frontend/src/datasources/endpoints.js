@@ -98,7 +98,7 @@ export const TASKS = {
 };
 
 // ----------------------
-// Auth / Firebase sync
+// Auth sync endpoint (historical `firebase-login` path, provider-neutral contract)
 // ----------------------
 export const AUTH = {
   firebaseLogin: `${API_PREFIX}auth/firebase-login/`, // POST

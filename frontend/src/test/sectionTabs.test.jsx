@@ -10,7 +10,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../utils/apiClient", () => ({ apiClient: vi.fn(), subscribeToTask: vi.fn() }));
-vi.mock("../utils/auth", () => ({ isGuestUser: () => true }));
+vi.mock("../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "test", emailVerified: true }, loading: false, isGuest: false }) }));
 vi.mock("../modules/shared/components/CustomMaterialModal", () => ({
   default: ({ type, showModal }) => (showModal ? <div data-testid="custom-material">custom material for {type}</div> : null),
 }));

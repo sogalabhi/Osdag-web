@@ -7,7 +7,9 @@
  * module can show a field the core does not have or miss one it has. Rows are read from the rendered tabs.
  */
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "test", emailVerified: true }, loading: false, isGuest: false }) }));
 
 import {
   KEY_ALLOW_CLASS,

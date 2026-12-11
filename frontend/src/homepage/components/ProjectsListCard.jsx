@@ -1,7 +1,7 @@
 import React from 'react';
 import { toast } from 'react-toastify';
 import { DesignReportModal } from '../../modules/shared/components/DesignReportModal';
-import { isGuestUser } from '../../utils/auth';
+import { useAuth } from '../../context/AuthContext';
 import { getProjectById } from "../../datasources/userDataSource";
 import ProjectActionButtons from './ProjectActionButtons';
 import { loadModuleConfigs } from '../../modules/registry';
@@ -28,7 +28,7 @@ const ProjectsListCard = ({ projects: projectsProp = [], loading: loadingProp = 
   const [reportModuleConfig, setReportModuleConfig] = React.useState(null);
 
 
-  const isGuest = isGuestUser();
+  const { isGuest } = useAuth();
 
   React.useEffect(() => {
     if (isGuest) {

@@ -1,7 +1,7 @@
 import { useState, useEffect, useContext } from "react";
 import { Modal, Input, Button } from "antd";
 import { ModuleContext } from "../../../context/ModuleState";
-import { isGuestUser } from "../../../utils/auth";
+import { useAuth } from "../../../context/AuthContext";
 
 const CustomMaterialModal = ({
   showModal,
@@ -27,7 +27,8 @@ const CustomMaterialModal = ({
     fu: "",
   });
   const [grade, setGrade] = useState("Cus____");
-  const canSaveToDatabase = !isGuestUser();
+  const { isGuest } = useAuth();
+  const canSaveToDatabase = !isGuest;
 
   useEffect(() => {
     let arr = "Cus____".split("_");

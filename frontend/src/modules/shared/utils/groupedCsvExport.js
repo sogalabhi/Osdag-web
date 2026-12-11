@@ -4,7 +4,6 @@
  * Human-readable sections with Label and Value columns.
  */
 import { triggerBrowserDownload } from "../../../utils/download";
-import { isGuestUser } from "../../../utils/auth";
 import { escapeCsvCell } from "../../../utils/csvUtils";
 import { toDesignDictionary } from "./osiSave";
 
@@ -81,7 +80,7 @@ export function inputsAsRequested({ moduleConfig, inputs, allSelected, contextDa
  * The rows of the grouped inputs CSV: the dock sections (label and value), then the Additional Inputs overrides.
  * `effectiveInputs` holds the value of each field (see `inputsAsRequested`); `inputs` is the fallback.
  */
-export function groupedInputsRows({ moduleConfig, inputs, effectiveInputs, designPrefOverrides, extraState }) {
+export function groupedInputsRows({ moduleConfig, inputs, effectiveInputs, designPrefOverrides, extraState, isGuest = false }) {
   const rows = [];
   rows.push(["Inputs"]);
   rows.push(["Section", "Label", "Value"]);
@@ -112,7 +111,7 @@ export function groupedInputsRows({ moduleConfig, inputs, effectiveInputs, desig
   rows.push(["Additional Inputs (Overrides)"]);
   rows.push(["Label", "Value"]);
   if (overrideKeys.length === 0) {
-    rows.push(["(none)", isGuestUser() ? "Guest mode" : "No overrides applied"]);
+    rows.push(["(none)", isGuest ? "Guest mode" : "No overrides applied"]);
   } else {
     for (const k of overrideKeys.sort()) {
       let val = overrides[k];
@@ -132,9 +131,10 @@ export function downloadGroupedInputsCsv({
   effectiveInputs,
   designPrefOverrides,
   extraState,
+  isGuest = false,
   filename = "inputs.csv",
 }) {
-  const rows = groupedInputsRows({ moduleConfig, inputs, effectiveInputs, designPrefOverrides, extraState });
+  const rows = groupedInputsRows({ moduleConfig, inputs, effectiveInputs, designPrefOverrides, extraState, isGuest });
   downloadCsvString(rowsToCsv(rows), filename);
   return { success: true };
 }
