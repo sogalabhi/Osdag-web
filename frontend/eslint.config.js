@@ -11,6 +11,8 @@ const DOTTED_KEY = String.raw`/^[A-Z][A-Za-z0-9_]*( [A-Z][A-Za-z0-9_]*)?(\.[A-Za
 const UNDOTTED_KEY = String.raw`/^(Module|Material|Connectivity|Conn_Location|End_1|End_2|End_1_Y|End_2_Y|EndPlateType|PlateWidth|Plate1Thickness|Plate2Thickness)$/`
 const KEY_MESSAGE =
   'Import design-input keys from src/constants/generated/coreKeys.js (or webKeys.js) instead of writing the string.'
+const FIREBASE_MESSAGE =
+  'Import Firebase only in src/services/auth/FirebaseAuthService.js or firebase.js; other code uses AuthService.'
 
 export default defineConfig([
   globalIgnores(['dist']),
@@ -75,6 +77,24 @@ export default defineConfig([
         { selector: `Property[computed=false][shorthand=false] > Identifier.key[name=${UNDOTTED_KEY}]`, message: KEY_MESSAGE },
         { selector: `Property[computed=false] > Literal.key[value=${UNDOTTED_KEY}]`, message: KEY_MESSAGE },
         { selector: `MemberExpression[computed=true] > Literal.property[value=${UNDOTTED_KEY}]`, message: KEY_MESSAGE },
+      ],
+    },
+  },
+  {
+    // The provider SDK stays behind the AuthService implementation; app code imports the service.
+    files: ['src/**/*.{js,jsx}'],
+    ignores: [
+      'src/test/**',
+      'src/services/auth/FirebaseAuthService.js',
+      'src/services/auth/firebase.js',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'firebase', message: FIREBASE_MESSAGE }],
+          patterns: [{ group: ['firebase/*'], message: FIREBASE_MESSAGE }],
+        },
       ],
     },
   },

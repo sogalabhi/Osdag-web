@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Button, Alert, Space, Spin } from 'antd';
 import { CheckCircleOutlined, CloseCircleOutlined, MailOutlined } from '@ant-design/icons';
-import { resendEmailVerification } from '../utils/firebaseAuth';
+import { useAuth } from '../context/AuthContext';
 
 /**
  * Email Verification Status Component
  * Shows verification status and allows resending verification email
  */
 export const EmailVerificationStatus = ({ user, onVerified }) => {
+  const { refreshUser, sendVerificationEmail } = useAuth();
   const [emailVerified, setEmailVerified] = useState(user?.emailVerified || false);
   const [isResending, setIsResending] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -19,10 +20,10 @@ export const EmailVerificationStatus = ({ user, onVerified }) => {
 
     const checkVerification = async () => {
       try {
-        await user.reload();
-        const verified = user.emailVerified;
+        const refreshed = await refreshUser();
+        const verified = Boolean(refreshed?.emailVerified);
         setEmailVerified(verified);
-        
+
         if (verified && onVerified) {
           onVerified();
         }
@@ -38,7 +39,7 @@ export const EmailVerificationStatus = ({ user, onVerified }) => {
     const interval = setInterval(checkVerification, 5000);
 
     return () => clearInterval(interval);
-  }, [user, emailVerified, onVerified]);
+  }, [user, emailVerified, onVerified, refreshUser]);
 
   // Update state when user changes
   useEffect(() => {
@@ -62,7 +63,7 @@ export const EmailVerificationStatus = ({ user, onVerified }) => {
     setMessage({ type: '', text: '' });
 
     try {
-      await resendEmailVerification(user);
+      await sendVerificationEmail();
       setMessage({
         type: 'success',
         text: 'Verification email sent! Please check your inbox and click the verification link.'
@@ -145,4 +146,3 @@ export const EmailVerificationStatus = ({ user, onVerified }) => {
     />
   );
 };
-

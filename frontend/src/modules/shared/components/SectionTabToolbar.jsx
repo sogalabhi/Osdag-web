@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Button, message } from "antd";
-import { isGuestUser } from "../../../utils/auth";
+import { useAuth } from "../../../context/AuthContext";
 import {
   downloadSectionTemplate,
 } from "../../../datasources/sectionsDataSource";
@@ -34,7 +34,8 @@ export default function SectionTabToolbar({
   onClearTab,
   onAddSection,
 }) {
-  const isGuest = isGuestProp !== undefined ? isGuestProp : isGuestUser();
+  const { isGuest: authIsGuest } = useAuth();
+  const isGuest = isGuestProp !== undefined ? isGuestProp : authIsGuest;
   const [busy, setBusy] = useState(null);
 
   const canMutateSections = !isGuest && !isInputLocked;

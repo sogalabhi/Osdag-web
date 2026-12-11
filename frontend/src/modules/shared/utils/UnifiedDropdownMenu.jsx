@@ -11,7 +11,7 @@ import { getModuleDesignPref } from "../../registry";
 import { toDesignDictionary, getOsiSaveIdentity } from "./osiSave";
 import { buildLogFileContent } from "./logExport";
 import { canOpenAdditionalInputs } from "./designPrefOpenGuard";
-import { isGuestUser } from "../../../utils/auth";
+import { useAuth } from "../../../context/AuthContext";
 
 function UnifiedDropdownMenu({
   label,
@@ -45,6 +45,7 @@ function UnifiedDropdownMenu({
   onOsiLoaded = null,
 }) {
   const service = useEngineeringService();
+  const { isGuest } = useAuth();
 
   const [isOpen, setIsOpen] = useState(false);
   const [openSubmenu, setOpenSubmenu] = useState(null);
@@ -340,7 +341,6 @@ function UnifiedDropdownMenu({
       {isOpen && (
         <div className="absolute top-full left-0 bg-white border border-[#ccc] border-t-0 min-w-52 z-[1]">
           {dropdown.map((option, index) => {
-            const isGuest = isGuestUser();
             const isCreateProject = option.name === "Create Project";
             const isDesignReport = option.name === "Create Design Report" || option.name === "Save Design Report";
             const isSave3dModel = option.name === "Save 3D Model";

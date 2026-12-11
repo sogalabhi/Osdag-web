@@ -1,17 +1,10 @@
 import { apiBase } from "../api";
-import { auth } from "../Auth/firebase";
+import { authService } from "../services/auth";
 import { parseApiError } from "./apiError";
 import { TASKS } from "../datasources/endpoints";
 
 export const getAccessToken = async (forceRefresh = false) => {
-  const user = auth.currentUser;
-  if (!user) return null;
-  try {
-    return await user.getIdToken(forceRefresh);
-  } catch (error) {
-    console.error('Error getting Firebase token:', error);
-    return null;
-  }
+  return authService.getIdToken(forceRefresh);
 };
 
 const createApiClient = (baseUrl) => {
@@ -36,8 +29,7 @@ const createApiClient = (baseUrl) => {
     });
 
     if (response.status === 401 && !isRetry) {
-      const user = auth.currentUser;
-      if (user) {
+      if (authService.getCurrentUser()) {
         console.warn("401 hit. Force-refreshing token and retrying...");
         const freshToken = await getAccessToken(true);
 

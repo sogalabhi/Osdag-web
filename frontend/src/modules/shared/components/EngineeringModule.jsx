@@ -35,7 +35,7 @@ import { openOsiFile } from "../../../datasources/userDataSource";
 import { useAutoDesignRunner } from "../hooks/useAutoDesign";
 import { useViewCamera } from "./cad";
 import { usePlateGirderOptimization } from "../hooks/usePlateGirderOptimization";
-import { isGuestUser } from "../../../utils/auth";
+import { useAuth } from "../../../context/AuthContext";
 import LabelText from "./outputDock/LabelText";
 import { getThrownErrorMessage } from "../../../utils/apiError";
 
@@ -46,7 +46,7 @@ export const EngineeringModule = ({
   moduleConfig,
   title,
 }) => {
-  const isGuest = isGuestUser();
+  const { isGuest } = useAuth();
   const navigate = useNavigate();
   const lockBtnRef = useRef(null);
   const designCompletedRef = useRef(false); // Track if we've already handled design completion
@@ -548,7 +548,7 @@ export const EngineeringModule = ({
 
   const performResetEnhanced = async () => {
     // Guests never store custom sections in backend.
-    if (isGuestUser()) {
+    if (isGuest) {
       message.info("Guest users do not have custom sections stored in the backend.");
     } else {
       try {
@@ -839,6 +839,7 @@ export const EngineeringModule = ({
         effectiveInputs,
         designPrefOverrides,
         extraState,
+        isGuest,
         filename: `${moduleId}_inputs.csv`,
       });
     }
@@ -1498,7 +1499,6 @@ ${!isMobile ? (docks.output ? 'pr-0' : 'pr-[40px]') : ''}
             isInputLocked={isInputLocked}
             moduleMaterialList={materialList}
             moduleLists={contextData}
-            isGuest={isGuestUser()}
             onRefetchModuleOptions={refetchModuleOptions}
             prefErrors={prefErrors}
           />

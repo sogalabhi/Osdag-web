@@ -11,7 +11,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, it, vi } from "vitest";
 
 // A signed-in user: the custom material dialog saves to the database only for one.
-vi.mock("../utils/auth", () => ({ isGuestUser: () => false }));
+vi.mock("../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "test", emailVerified: true }, loading: false, isGuest: false }) }));
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 import { toast } from "react-toastify";
 

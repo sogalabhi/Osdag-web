@@ -1,18 +1,9 @@
 import { useState, useEffect } from 'react';
 import icon from '../assets/logo-osdag.png';
 import { Modal, Button, Alert, Spin } from 'antd';
-import { useNavigate } from "react-router";
-import {
-    signupWithFirebase,
-    loginWithFirebase,
-    loginWithGoogle,
-    resetPassword,
-    getFirebaseErrorMessage,
-} from '../utils/firebaseAuth';
+import { useNavigate, Link } from "react-router";
 import { EmailVerificationStatus } from './EmailVerificationStatus';
 import { useAuth } from '../context/AuthContext';
-// import { useAuth } from '../hooks/useAuth';
-import { Link } from "react-router";
 
 const LoginPage = () => {
     const navigate = useNavigate();
@@ -42,8 +33,16 @@ const LoginPage = () => {
     // Reactivation states
     const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-    // Firebase user state (from shared auth hook)
-    const { user: currentUser, loading: authLoading } = useAuth();
+    // Authenticated user and provider-neutral auth actions
+    const {
+        user: currentUser,
+        loading: authLoading,
+        signUp,
+        signIn,
+        signInWithGoogle,
+        resetPassword,
+        describeError,
+    } = useAuth();
 
     useEffect(() => {
         if (!authLoading && currentUser && !isLoggingIn) {
@@ -140,7 +139,7 @@ const LoginPage = () => {
             handleFPasswordModalClose();
         } catch (error) {
             console.error("Password reset error:", error);
-            const errorMessage = getFirebaseErrorMessage(error.code);
+            const errorMessage = describeError(error);
             setGeneralError(errorMessage);
         } finally {
             setIsLoading(false);
@@ -163,8 +162,8 @@ const LoginPage = () => {
 
         try {
             if (isSignup) {
-                // Firebase Email/Password Signup
-                await signupWithFirebase(email, password);
+                // Email/Password sign-up through the configured provider
+                await signUp(email, password);
 
                 setSuccessMessage("Account created successfully! Please check your email to verify your account.");
                 setIsSignup(false);
@@ -172,8 +171,8 @@ const LoginPage = () => {
                 setPassword('');
                 setConfirmPassword('');
             } else {
-                // Firebase Email/Password Login
-                const { emailVerified } = await loginWithFirebase(email, password);
+                // Email/Password sign-in through the configured provider
+                const { emailVerified } = await signIn(email, password);
 
                 // Always allow login - verification is for authorization, not authentication
                 navigate('/home');
@@ -184,16 +183,8 @@ const LoginPage = () => {
                 }
             }
         } catch (error) {
-            console.error("Firebase Auth Error:", error);
-            const errorMessage = getFirebaseErrorMessage(error.code);
-            setGeneralError(errorMessage);
-
-            // Handle specific account linking scenarios
-            if (error.code === 'auth/email-already-in-use' && !isSignup) {
-                setGeneralError('Account exists with this email. Please log in or use "Login with Google".');
-            } else if (error.code === 'auth/wrong-password') {
-                setGeneralError('Incorrect password. If you created this account with Google, please use "Login with Google" or reset your password.');
-            }
+            console.error("Auth error:", error);
+            setGeneralError(describeError(error));
         } finally {
             setIsLoading(false);
             setIsLoggingIn(false);
@@ -221,7 +212,7 @@ const LoginPage = () => {
 
         try {
             console.log("Starting Google login...");
-            const { user } = await loginWithGoogle();
+            const { user } = await signInWithGoogle();
             console.log("Google login successful. User:", user?.email);
 
             // Always allow login - verification is for authorization, not authentication
@@ -232,7 +223,7 @@ const LoginPage = () => {
                 setSuccessMessage("Login successful! Please verify your email to create and save projects.");
             }
         } catch (error) {
-            console.error("Firebase Google Login Error:", error);
+            console.error("Auth error:", error);
             console.error("Error details:", {
                 code: error.code,
                 message: error.message,
@@ -251,7 +242,7 @@ const LoginPage = () => {
                     setGeneralError(`Login failed: ${backendError}`);
                 }
             } else if (error.code) {
-                setGeneralError(getFirebaseErrorMessage(error.code));
+                setGeneralError(describeError(error));
             } else if (error.message) {
                 // Handle other errors with messages
                 setGeneralError(`Login failed: ${error.message}`);

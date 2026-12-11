@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { message } from 'antd';
 import { useNavigate, useLocation } from "react-router";
 import ProjectNameModal from '../../../homepage/components/ProjectNameModal';
-import { isGuestUser, canCreateProjects } from '../../../utils/auth';
+import { useAuth } from '../../../context/AuthContext';
 import { toDesignDictionary } from '../utils/osiSave';
 import { createProject } from '../../../datasources/userDataSource';
 
@@ -21,13 +21,14 @@ export const useProjectCreation = ({
   const [showProjectModal, setShowProjectModal] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const { isGuest, canCreateProjects } = useAuth();
 
   const handleCreateProject = () => {
-    if (isGuestUser()) {
+    if (isGuest) {
       message.warning("Guest users cannot create projects. Please log in to create projects.");
       return;
     }
-    if (!canCreateProjects()) {
+    if (!canCreateProjects) {
       message.error("Please verify your email to create projects. Check your inbox for the verification link.");
       return;
     }

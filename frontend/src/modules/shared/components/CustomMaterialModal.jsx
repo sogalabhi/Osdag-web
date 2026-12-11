@@ -2,7 +2,7 @@ import { useState, useEffect, useContext } from "react";
 import { Modal, Input, Button } from "antd";
 import { toast } from "react-toastify";
 import { ModuleContext } from "../../../context/ModuleState";
-import { isGuestUser } from "../../../utils/auth";
+import { useAuth } from "../../../context/AuthContext";
 import { MISSING_PARAMETERS_MESSAGE, validateCustomMaterial } from "../utils/customMaterialValidation";
 
 const FieldError = ({ message }) =>
@@ -36,7 +36,8 @@ const CustomMaterialModal = ({
     fu: "",
   });
   const [grade, setGrade] = useState("Cus____");
-  const canSaveToDatabase = !isGuestUser();
+  const { isGuest } = useAuth();
+  const canSaveToDatabase = !isGuest;
   const { errors: fieldErrors } = validateCustomMaterial(inputs);
   const hasFieldErrors = Object.keys(fieldErrors).length > 0;
 
