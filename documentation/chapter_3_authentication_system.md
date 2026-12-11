@@ -1,59 +1,143 @@
 # Chapter 3: Authentication & Security System
 
-Osdag-Web delegates user identity management to **Firebase Authentication** on the client side, while verifying credentials and enforcing permission boundaries on the Django backend.
+Osdag-Web authenticates users through a **provider-neutral layer**. Firebase Authentication is the only
+implementation today, but no view, permission, WebSocket consumer or React component imports a Firebase
+SDK: they depend on `AuthIdentity` / `AuthProvider` on the backend and `AuthUser` / `AuthService` on the
+frontend. Swapping providers is a settings change plus one provider implementation on each side.
 
 ---
 
-## 3.1 Firebase Auth Integration
+## 3.1 Provider Abstraction
 
-### 1. Client-Side Authentication Lifecycle
-The frontend utilizes the Firebase Web SDK to perform actions such as sign-up, login, social logins (Google, GitHub), and email verification.
-* Authenticated states are tracked via the `onAuthStateChanged` observer in [AuthContext.jsx](../frontend/src/context/AuthContext.jsx).
-* The user's JWT ID Token is fetched dynamically before sending any authenticated API requests. If a request returns `HTTP 401 Unauthorized`, an interceptor in [apiClient.js](../frontend/src/utils/apiClient.js) automatically triggers a forced token refresh and retries the request seamlessly.
+### 1. Backend (`backend/apps/core/auth/`)
 
-### 2. Django Token Verification (`FirebaseAuthentication` Middleware)
-All protected backend REST endpoints require authentication headers formatted as:
-`Authorization: Bearer <firebase_jwt_id_token>`
+| Module | Responsibility |
+|--------|----------------|
+| `identity.py` | `AuthIdentity(subject, email, email_verified, expires_at)` — the verified identity every provider returns. |
+| `provider.py` | `AuthProvider` interface: `verify_token(token, *, check_revoked=False)` and `delete_user(subject)`. |
+| `errors.py` | Provider-neutral failures: `InvalidTokenError`, `ExpiredTokenError`, `RevokedTokenError`, `AccountDisabledError`, `AuthProviderError`, `UnsupportedProviderError`. |
+| `providers/firebase.py` | `FirebaseProvider`, the only application module that imports `firebase_admin`. It translates claims and SDK exceptions into the types above and initialises the Admin SDK lazily (thread-safe, no `AppConfig.ready()` work). |
+| `factory.py` | Resolves `settings.AUTH_PROVIDER` (a dotted path) through `import_string` and caches the instance. |
+| `authentication.py` | DRF `ProviderAuthentication` and reusable `authenticate_token`. |
+| `sync.py` | The single `AuthIdentity` → Django `User` + `UserAccount` mapping, with the legacy email-keyed `UserAccount` recovery. |
+| `identity_cache.py` | Short-lived cache of verified identities, keyed by a hash of the credential. |
+| `helpers.py` | Identity helpers for Channels and plain Django views. |
 
-The custom DRF authentication class [FirebaseAuthentication](../backend/apps/core/middleware/firebase_auth.py) processes this token:
-1. **Token Extraction:** Reads the `HTTP_AUTHORIZATION` header.
-2. **Signature Verification:** Decodes the token using the Firebase Admin SDK (`firebase_auth.verify_id_token(token)`). This verifies the token’s cryptographic signatures against Firebase's public keys.
-3. **Identity Syncing:**
-   * Uses the Firebase `uid` to find or create a standard Django `User` object (where `username = Firebase UID`).
-   * Syncs the user's `email` to both the Django `User` and custom `UserAccount` models.
-4. **Metadata Attachment:** Attaches the `firebase_uid` and `email_verified` (boolean flag) to the Django `request` object.
+`settings.AUTH_PROVIDER` defaults to `apps.core.auth.providers.firebase.FirebaseProvider`.
+`settings.FIREBASE_CREDENTIALS_PATH` optionally points at the service-account JSON; when empty the
+Firebase provider looks in the historical locations under `backend/`.
+
+### 2. Frontend (`frontend/src/services/auth/`)
+
+| Module | Responsibility |
+|--------|----------------|
+| `AuthUser.js` | Immutable `uid` / `email` / `emailVerified` / `displayName` / `photoURL` object. |
+| `AuthService.js` | The provider interface: state subscription, current user, ID token, sign-up/in, Google, sign-out, password reset, verification email, reload, error description. |
+| `FirebaseAuthService.js` | The only frontend module that imports `firebase/auth` (besides the app configuration in `firebase.js`). It maps Firebase users to `AuthUser` and known `auth/*` errors to messages. |
+| `firebase.js` | Firebase app/auth initialisation from `VITE_FIREBASE_*`; the historical project configuration is the fallback. |
+| `index.js` | `createAuthService()` selects the implementation from `VITE_AUTH_PROVIDER` (default `firebase`; an unknown value throws). |
+
+`AuthContext` subscribes through `authService.onAuthStateChanged` and exposes `user`, `loading`,
+`isGuest` (`loading || !user`), `isEmailVerified`, `canCreateProjects`, and the sign-in/out actions.
+Components use `useAuth()`; only the provider modules know which SDK supplies the user.
 
 ---
 
-## 3.2 User Account Management & Email Verification
+## 3.2 Client-Side Authentication Lifecycle
 
-Osdag-Web prevents spam and unverified database writes by enforcing email checks before saving designs to the database.
+* Sign-up, sign-in, Google sign-in, password reset and resend-verification go through the
+  `AuthService` implementation. Sign-up sends the provider's verification email.
+* After a successful sign-in or sign-up, `AuthContext` syncs the account with Django using the provider
+  credential (`syncUserWithToken` in `frontend/src/datasources/userDataSource.js`). The endpoint path is
+  still `POST /api/auth/firebase-login/`; its request (`{"token": ...}`) and response are
+  provider-neutral.
+* The credential is fetched dynamically before every authenticated API request. A `401 Unauthorized`
+  in [apiClient.js](../frontend/src/utils/apiClient.js) forces a token refresh and retries once.
+* Email verification is re-read from the provider (`refreshUser`) on focus and every five seconds while
+  the banner/status is shown, so a verified user is enabled **without a full-page reload**. The next
+  authenticated request carries the refreshed credential, which also bypasses the backend cache described
+  in 3.6.
+* `AuthContext.isGuest` is true while the provider state is still loading, matching the guest UI used by
+  the existing screens.
 
-### 1. The `IsEmailVerified` DRF Permission Gate
-The [IsEmailVerified](../backend/apps/core/permissions.py) class validates that the request initiator is both authenticated and has a verified email:
-```python
-class IsEmailVerified(permissions.BasePermission):
-    def has_permission(self, request, view):
-        if not request.user or not request.user.is_authenticated:
-            return False
-        # Checked via firebase_auth.verify_id_token claims
-        return getattr(request, 'email_verified', False)
+---
+
+## 3.3 Backend Token Verification & Identity Sync
+
+All protected REST endpoints accept:
+
+```
+Authorization: Bearer <credential>
 ```
 
-### 2. Action Blocking Rules
-If a user is authenticated but has not clicked the email verification link:
-* **Autosaving Projects:** Blocked with `HTTP 403 Forbidden` (`Please verify your email to create/save projects`).
-* **Database OSI Saves:** Blocked at the `SaveOsiFromInputs` endpoint.
+`ProviderAuthentication` (the DRF default) calls `authenticate_token`:
+
+1. Reads and strips the `Bearer` header.
+2. Looks in the identity cache (3.6); a hit re-loads the Django user and rejects an inactive one.
+3. Otherwise calls `get_auth_provider().verify_token(token, check_revoked=True)`, synchronises the
+   identity through `sync_identity`, and caches it.
+4. Attaches `request.auth_identity` (an `AuthIdentity`) for views and permissions. The older
+   `request.firebase_uid` / `request.email_verified` attributes no longer exist.
+
+`sync_identity` keeps the historical mapping:
+
+* Django `User.username = identity.subject` (the provider's stable uid), created on first sight;
+* `UserAccount.username = identity.subject`, with the legacy email-keyed row recovered and rewritten;
+* the email is updated on both rows when the provider reports a new one;
+* an inactive Django user raises `AccountDisabledError`.
+
+**Two verification paths are preserved on purpose:**
+
+| Path | `check_revoked` | Purpose |
+|------|-----------------|---------|
+| `ProviderAuthentication` (every authenticated API request) | `True` | A revoked credential is rejected immediately. |
+| `AuthSyncView` (`POST /api/auth/firebase-login/`) | `False` | The login/sync request may arrive before a just-issued token is visible to the revocation checker; this is the historical login behaviour. |
+
+Provider failures become 401 responses with stable messages (`expired`, `revoked/disabled`, `invalid`,
+`provider unavailable`). `AuthSyncView` keeps the existing error contract:
+`account_disabled`, `invalid_token`, `token_expired`, plus the existing internal-error path.
+
+The response keeps its fields: `uid`, `email`, `email_verified`, `created` (and `success`, `message`).
 
 ---
 
-## 3.3 Guest Mode vs. Authenticated Mode
+## 3.4 User Account Management & Email Verification
+
+### 1. The `IsEmailVerified` DRF Permission Gate
+
+[IsEmailVerified](../backend/apps/core/permissions.py) checks the provider-verified identity rather than
+reading a Firebase claim from the request:
+
+```python
+def _is_email_verified(request) -> bool:
+    identity = getattr(request, "auth_identity", None)
+    return bool(identity is not None and identity.email_verified)
+```
+
+`IsEmailVerifiedIfAuthenticated` remains the global default: guests are allowed, authenticated users
+with an unverified email are blocked. Project creation/saves and database `.osi` saves remain subject to
+these permissions.
+
+### 2. Account Deletion
+
+`DELETE /api/auth/delete-account/` uses the configured provider:
+
+1. `get_auth_provider().delete_user(subject)`. If the provider cannot delete the account the endpoint
+   returns `502` with code `provider_error` and keeps the database rows for a retry.
+2. `identity_cache.invalidate_subject(subject)` drops every cached credential for that user.
+3. The user's projects and Django user are hard-deleted in one transaction.
+
+Deleting a Firebase user that is already gone is treated as success (idempotent provider cleanup).
+
+---
+
+## 3.5 Guest Mode vs. Authenticated Mode
 
 To encourage immediate engineering exploration, Osdag-Web implements a zero-barrier **Guest Mode**.
 
 | Feature | Guest Mode | Authenticated (Verified) Mode |
 |---------|------------|------------------------------|
-| **Sign-In Required** | No (Anonymous sessions) | Yes (Firebase authenticated token) |
+| **Sign-In Required** | No (no provider session) | Yes (provider credential) |
 | **Project CRUD** | Disabled | Fully Enabled (saved in PostgreSQL) |
 | **Calculations / CAD** | Fully Enabled (Celery) | Fully Enabled (Celery) |
 | **OSI Save Format** | Generated from current inputs and downloaded locally | Generated from current or saved project inputs and downloaded locally |
@@ -62,93 +146,119 @@ To encourage immediate engineering exploration, Osdag-Web implements a zero-barr
 
 ---
 
-## 3.4 Security Assessment & Scopes of Improvement
+## 3.6 Security Assessment & Scopes of Improvement
 
-### 1. Performance Overhead of JWT Token Verification (Resolved)
-* **The Problem:** Previously, in the backend middleware setup, `firebase_auth.verify_id_token(token)` was executed on every single incoming HTTP request. This added unnecessary latency (~15–50ms) to every request due to CPU-heavy cryptographic signature verification.
-* **Resolution:** Implemented JWT session token caching using Django's cache framework (backed by Redis in production). When a Firebase token is verified, its metadata (UID, email, email_verified) is cached in Redis with a TTL matching the token's remaining expiration time (`exp - current_time`). Subsequent requests are authenticated using Redis lookups in <1ms, bypassing RSA signature verification entirely.
+### 1. Performance Overhead of Credential Verification (Resolved)
+
+* **The Problem:** Verifying a provider credential on every request is CPU-heavy (signature checks and,
+  for Firebase, public-key retrieval).
+* **Resolution:** Verified identities are cached through Django's cache framework (Redis in production)
+  with a key derived from a SHA-256 hash of the credential. The stored value is the provider-neutral
+  `AuthIdentity`, not a Firebase payload. The TTL is the shorter of the credential's remaining lifetime
+  and five minutes (`TOKEN_CACHE_MAX_SECONDS = 300`), so a revoked credential is re-checked at most five
+  minutes later. The login/sync endpoint deliberately bypasses this cache.
 
 ### 2. Outgoing Network Reliability Dependency (Accepted Risk)
-* **The Problem:** If the server loses connection to the external internet or Firebase APIs (e.g., due to firewall blocks or public DNS failures), the Firebase Admin SDK cannot fetch verification public keys. This will cause all API requests to fail with `401 Unauthorized`.
-* **Status:** Deferred/Accepted. Since Osdag-Web operates on a single baremetal setup and relies on external Firebase validation, local internet reliability is accepted as a prerequisite. If offline capability is needed in the future, transitioning to a local identity provider (like Keycloak or local Django authentication) will be required.
+
+* **The Problem:** If the server cannot reach the provider's APIs (firewall or DNS failures), credential
+  verification fails and API requests are rejected.
+* **Status:** Deferred/Accepted. Osdag-Web operates on a single bare-metal setup and relies on external
+  provider validation. Moving to a local identity provider (for example Keycloak) is the future option;
+  the provider abstraction makes that a new `AuthProvider` implementation.
 
 ### 3. Logical Email Verification Bypasses (Resolved)
-* **The Problem:** Previously, the `SaveOsiFromInputs` endpoint bypassed email verification checks when the `inline` flag was set to `True`, allowing authenticated users with unverified emails to generate OSI base64 content. Other endpoints like project listing, individual project deletion, and CAD calculations also lacked strict email verification checks for authenticated callers.
-* **Resolution:** 
-  - Implemented the `IsEmailVerifiedIfAuthenticated` permission class as the `DEFAULT_PERMISSION_CLASSES` in `settings.py` to globally secure all endpoints. Guest requests are permitted, but any authenticated request immediately checks and requires `request.email_verified` to be `True`.
-  - Applied `IsEmailVerified` to user-centric views (`ProjectAPI`, `ProjectDetailAPI`, `ProjectByNameAPI`, and `ProjectOsiDownload`) to guarantee authenticated and verified access.
-  - Removed redundant manual checks from individual view method bodies, relying on DRF's declarative permission lifecycle instead.
+
+* **The Problem:** The `SaveOsiFromInputs` endpoint previously bypassed email verification checks when
+  the `inline` flag was `True`; other endpoints lacked strict checks for authenticated callers.
+* **Resolution:** `IsEmailVerifiedIfAuthenticated` is the global default. Guests are allowed, but any
+  authenticated request must carry an identity with `email_verified=True`. User-centric views
+  (`ProjectAPI`, `ProjectDetailAPI`, `ProjectByNameAPI`, `ProjectOsiDownload`) use `IsEmailVerified`.
 
 ### 4. Cache Invalidation on Immediate Email Verification (Accepted Risk / Client Mitigation)
-* **The Problem:** The backend middleware caches the token verification status (including `email_verified=False`) in Redis for performance. If a user registers, attempts an action (caching `email_verified=False`), and immediately clicks the verification link in their email, they would remain blocked during the active session:
-  * Firebase ID tokens do not dynamically update their internal claims. The client will keep sending the same token.
-  * Even if a fresh token could be obtained, if the backend uses the token string as the cache key, it reads the stale cache state until the Redis TTL expires.
-* **Resolution/Mitigation:** 
-  - The client-side application must force-refresh the Firebase token (`user.getIdToken(true)`) after email verification is completed.
-  - The backend cache key is generated from a SHA-256 hash of the token string. Once the client forces a token refresh, a new token string is sent. This results in a cache miss, prompting the backend to verify the token with Firebase and update the cached verification state to `email_verified=True`.
 
-### 5. Orphaned Database Records on Account Deletion (Accepted Risk / Future Work)
-* **The Problem:** Osdag-Web currently does not provide an account deletion option in the frontend interface or backend REST views. If a user's account is deleted directly via Firebase Auth:
-  * The Firebase `uid` is destroyed.
-  * The Django `User`, `UserAccount`, and associated `Project` database tables will retain their records, leading to orphaned user data in PostgreSQL.
-* **Resolution/Status:** Accepted risk. Individual project deletion is fully supported. For user account deletion, the proposed future work is to register a Firebase Cloud Function reacting to `functions.auth.user().onDelete()` that fires a secure webhook to the Django backend to cascade-delete all matching database records.
+* **The Problem:** The identity cache can hold `email_verified=False` for up to five minutes. A user who
+  verifies their email while the old credential is still cached would remain blocked until the cache
+  entry expires.
+* **Resolution/Mitigation:** The client force-refreshes the provider credential after verification
+  (`getIdToken(true)` is used by the API retry path, and `refreshUser` updates the auth context). A new
+  credential string produces a cache miss, so the backend re-verifies and stores
+  `email_verified=True`. The cache also drops entries when their own credential expiry is reached.
+
+### 5. Orphaned Database Records on Account Deletion (Resolved)
+
+* **The Problem:** Deleting a user directly in the provider used to leave the Django `User`,
+  `UserAccount` and `Project` rows behind.
+* **Resolution:** The authenticated `DELETE /api/auth/delete-account/` endpoint deletes the provider
+  account first, invalidates cached identities, and then removes the Django rows. A provider failure is
+  reported and the local rows are kept so the operation can be retried. Deleting an account only in the
+  provider console still bypasses this path; a provider-side webhook remains the future work for that
+  case.
+
+### 6. Task-Status WebSocket Is Not Authenticated (Accepted Risk)
+
+* **The Concern:** `ws/tasks/<task_id>/` (`TaskStatusConsumer`) authorises by the task id in the URL
+  only. It does not read a credential or check that the task belongs to the connecting user. Anyone who
+  knows or guesses an active task id can subscribe to its status and result.
+* **Why It Stays:** Task ids are unpredictable UUIDs. Guests are allowed to run designs, so requiring a
+  credential would break the existing guest flow and change the client protocol. This is therefore a
+  deliberate, documented limitation, not an oversight.
+* **Guidance:** Do not add authentication to this consumer as part of an unrelated change. A fix is a
+  separate protocol change (signed task tokens or an authenticated subscribe message) that must keep the
+  guest design flow working. The PSO WebSocket is different: `ws/optimize/plate-girder/` accepts the
+  provider credential in its `start_optimization` message and resolves the user id through the shared
+  auth helper.
 
 ---
 
-## 3.5 OAuth & Email/Password Provider Merging & Conflict Resolution
+## 3.7 OAuth & Email/Password Provider Merging & Conflict Resolution
 
-Osdag-Web supports signing in via Google (OAuth 2.0) and traditional Email/Password credentials. To prevent account duplicate bloat or authentication hijack, the system handles identity verification conflicts across both the client-side Firebase Auth layer and the backend Django model layer:
+Osdag-Web supports signing in via Google (OAuth 2.0) and traditional Email/Password credentials. The
+conflict handling is unchanged by the provider abstraction:
 
 ```mermaid
 graph TD
     UserAction[User Logs In / Registers] --> ProviderCheck{Provider Type}
-    
-    ProviderCheck -->|Google OAuth| GoogleFlow[Firebase verifies Google token]
+
+    ProviderCheck -->|Google OAuth| GoogleFlow[Provider verifies Google token]
     GoogleFlow --> GoogleEmailVerify{Email already in use by Email/Pass?}
-    GoogleEmailVerify -->|Yes| AutoLink[Firebase links Google credentials to existing account]
-    GoogleEmailVerify -->|No| CreateGoogleUser[Create new Firebase account with Google UID]
-    
+    GoogleEmailVerify -->|Yes| AutoLink[Provider links Google credentials to existing account]
+    GoogleEmailVerify -->|No| CreateGoogleUser[Create new account with Google UID]
+
     ProviderCheck -->|Email & Password| EmailPassFlow[User signs up with Email/Password]
     EmailPassFlow --> EmailCheck{Email already exists via Google?}
-    EmailCheck -->|Yes| BlockEmailPass[Firebase rejects with auth/email-already-in-use]
-    EmailCheck -->|No| CreateEmailUser[Create new Firebase account with Email UID]
+    EmailCheck -->|Yes| BlockEmailPass[Provider rejects with auth/email-already-in-use]
+    EmailCheck -->|No| CreateEmailUser[Create new account with Email UID]
 
-    AutoLink --> DjangoSync[Django Middleware parses ID Token UID]
+    AutoLink --> DjangoSync[Backend verifies the credential]
     CreateGoogleUser --> DjangoSync
     CreateEmailUser --> DjangoSync
-    
-    DjangoSync --> get_or_create[User.objects.get_or_create: username=UID]
-    get_or_create --> db_synced[User Account mapped with same UID & synced email]
+
+    DjangoSync --> get_or_create[User.objects.get_or_create: username=subject]
+    get_or_create --> db_synced[User and UserAccount mapped to the same subject]
 ```
 
-### 1. Conflict Resolution Scopes (Firebase Client Layer)
-Firebase Authentication enforces the **"One account per email address"** rule at the project level, resolving conflicts depending on the registration sequence:
-* **Scenario A: Email/Password First, Google Second**:
-  If a user creates an account with `engineer@example.com` and password, and later clicks **"Login with Google"** using the same `engineer@example.com` Gmail account:
-  * Since Google is a trusted identity provider that verifies emails, Firebase automatically **merges/links** the Google credential to the existing Email/Password user account.
-  * The account retains the exact same Firebase `uid`.
-* **Scenario B: Google First, Email/Password Second**:
-  If a user signs up with **"Login with Google"** using `engineer@example.com`, and later tries to register a new account on the signup form using the same `engineer@example.com` email and a password:
-  * Firebase rejects the signup request, throwing the error `auth/email-already-in-use`.
-  * The frontend client intercepts this error in `firebaseAuth.js` via `getFirebaseErrorMessage` and shows a user-friendly instruction: *"This email is already registered. Please log in or use 'Login with Google'"*, blocking duplicate creation.
+### 1. Conflict Resolution (Provider Layer)
 
-### 2. Backend Conflict Resolution (Django Middleware Layer)
-The Django backend is agnostic of the sign-in provider (Google vs. Email/Password). It only receives and cryptographically validates the Firebase ID token.
-* **UID as the Primary Identifier**:
-  The custom `FirebaseAuthentication` middleware uses the Firebase `uid` claim as the Django `username` to create or retrieve accounts:
-  ```python
-  user, created = User.objects.get_or_create(
-      username=uid,
-      defaults={'email': email or ''}
-  )
-  ```
-  Because Firebase links both providers under the **same UID** in the scenarios above, the Django middleware always maps the user to the same Django `User` and `UserAccount` records. No duplicate entries or conflict warnings are generated in the PostgreSQL database.
-* **Dynamic Email Syncing**:
-  If the user's email was updated or linked during the authentication step, the Django middleware automatically updates the database models:
-  ```python
-  if email and user.email != email:
-      user.email = email
-      user.save()
-  ```
+The provider enforces **"one account per email address"** at the project level:
 
+* **Scenario A: Email/Password first, Google second.** Signing in with Google using the same verified
+  email links the Google credential to the existing account, which keeps the same subject.
+* **Scenario B: Google first, Email/Password second.** The provider rejects the signup with
+  `auth/email-already-in-use`. `FirebaseAuthService.describeError` turns it into: *"This email is
+  already registered. Please log in or use 'Login with Google'"*.
 
+### 2. Backend Conflict Resolution
+
+The backend is agnostic of the sign-in method; it only sees the verified `AuthIdentity`. Because the
+provider links both methods under the same subject, `sync_identity` always maps them to the same Django
+`User` and `UserAccount` rows:
+
+```python
+user, created = User.objects.get_or_create(
+    username=identity.subject,
+    defaults={"email": identity.email or ""},
+)
+```
+
+An email changed or linked during authentication is written to both the Django user and the
+`UserAccount` row on the next request.
