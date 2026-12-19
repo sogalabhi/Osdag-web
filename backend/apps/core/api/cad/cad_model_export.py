@@ -208,10 +208,8 @@ class CADExport(APIView):
             out_abs_path = _swap_ext(brep_abs, ".stl")
         elif format_type == "step":
             out_abs_path = _swap_ext(brep_abs, ".step")
-        elif format_type == "iges":
-            out_abs_path = _swap_ext(brep_abs, ".iges")
         else:
-            out_abs_path = _swap_ext(brep_abs, f".{format_type}")
+            out_abs_path = _swap_ext(brep_abs, ".iges")
 
         # Only a file inside the CAD storage folder is read or removed.
         out_abs_path = os.path.realpath(out_abs_path)
