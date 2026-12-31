@@ -188,10 +188,8 @@ class CADExport(APIView):
             out_abs_path = _swap_ext(brep_abs, ".stl")
         elif format_type == "step":
             out_abs_path = _swap_ext(brep_abs, ".step")
-        elif format_type == "iges":
-            out_abs_path = _swap_ext(brep_abs, ".iges")
         else:
-            out_abs_path = _swap_ext(brep_abs, f".{format_type}")
+            out_abs_path = _swap_ext(brep_abs, ".iges")
 
         # Only a file inside the CAD storage folder is read or removed.
         out_abs_path = os.path.realpath(out_abs_path)
@@ -240,8 +238,12 @@ class CADExport(APIView):
             return self._file_response(out_abs_path, f"{request_id}_{section}.stl", delete=True)
 
         # step/iges/ifc: convert the stored geometry, without recalculating the design.
-        extension = {"step": ".step", "iges": ".iges", "ifc": ".ifc"}[format_type]
-        out_abs_path = os.path.join(storage_root, f"{uuid.uuid4()}{extension}")
+        if format_type == "ifc":
+            out_abs_path = os.path.join(storage_root, f"{uuid.uuid4()}.ifc")
+        elif format_type == "step":
+            out_abs_path = os.path.join(storage_root, f"{uuid.uuid4()}.step")
+        else:
+            out_abs_path = os.path.join(storage_root, f"{uuid.uuid4()}.iges")
         try:
             from apps.core.utils.report_image_generator import read_brep_file
 
