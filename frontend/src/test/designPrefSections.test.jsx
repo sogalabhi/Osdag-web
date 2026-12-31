@@ -459,6 +459,32 @@ describe("Defaults", () => {
   });
 });
 
+describe("when neither the sync nor the defaults request answers", () => {
+  const materials = { supported_material: GRADE, supporting_material: GRADE, connector_material: GRADE };
+
+  it("leaves the fields empty instead of inventing values, and Save asks for them", async () => {
+    server.fail = () => ({ success: false, error: "the core is unavailable" });
+    const { spies, context } = open({ inputs: dock(materials) });
+    await ready();
+    fireEvent.click(button("Defaults"));
+    await waitFor(() => expect(server.calls.at(-1).url).toBe(DESIGN_PREFERENCES.defaults));
+    await ready();
+
+    goTo("Bolt");
+    expect(shownIn("Slip Factor")).toBe("");
+    goTo("Weld");
+    expect(textInputOf("Material Grade Overwrite").value).toBe("");
+    goTo("Detailing");
+    expect(textInputOf("Gap").value).toBe("");
+
+    fireEvent.click(button("Save"));
+    expect(await screen.findByText("Please fill in the additional input: bolt tension type")).toBeTruthy();
+    expect(operations()).toEqual(["open"]);
+    expect(spies.setDesignPrefModalStatus).not.toHaveBeenCalled();
+    expect(context.invalidateDesignOutputs).not.toHaveBeenCalled();
+  });
+});
+
 describe("a locked dialog", () => {
   it("cannot Save or reset to Defaults", async () => {
     open({ isInputLocked: true });

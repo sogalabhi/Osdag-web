@@ -9,14 +9,19 @@ import {
   KEY_DP_FAB_SHOP,
 } from "../../../constants/generated/coreKeys";
 
-/** Weld.Fab (KEY_DP_WELD_FAB_VALUES in the core): the fabrication tab of every module with a weld tab. */
+/*
+ * The core spells a shop weld in two ways, for two keys, and each key takes only its own spelling:
+ * - Weld.Fab (KEY_DP_WELD_FAB), the fabrication box of every module with a weld tab, is KEY_DP_FAB_SHOP, 'Shop Weld';
+ * - Weld.Type (KEY_DP_WELD_TYPE), the one weld dropdown of the butt and lap joint welded modules, is 'Shop weld'
+ *   (lowercase w): their design takes any other value as a field weld.
+ * The form field is `weld_fab` for both.
+ */
+/** Weld.Fab (KEY_DP_WELD_FAB_VALUES in the core). */
 export const WELD_FAB_OPTIONS = [KEY_DP_FAB_SHOP, KEY_DP_FAB_FIELD];
 
-/**
- * Weld.Type of the butt and lap joint welded modules, whose core module lists 'Shop weld' and
- * 'Field weld' (lowercase w) for its one weld dropdown. The form field is `weld_fab` there too.
- */
+/** Weld.Type of the butt and lap joint welded modules. */
 export const WELD_TYPE_OPTIONS = ["Shop weld", "Field weld"];
+export const WELD_TYPE_SHOP = WELD_TYPE_OPTIONS[0];
 
 /**
  * Bolt.TensionType (KEY_DP_BOLT_TYPE): the Bolt tab's Type, `bolt_values` in design_type/main.py, which lists
