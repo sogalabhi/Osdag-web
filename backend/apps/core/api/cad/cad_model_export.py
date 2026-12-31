@@ -39,22 +39,6 @@ EXPORT_FORMATS = ("step", "iges", "brep", "stl", "ifc")
 SECTION_PATTERN = re.compile(r"[A-Za-z0-9 _-]{1,64}")
 
 
-def _resolve_file_path(path: str, repo_root: str, backend_root: str) -> str:
-    """Resolve a relative or absolute file path to an absolute path."""
-    if os.path.isabs(path):
-        return path
-
-    candidate_repo = os.path.join(repo_root, path)
-    if os.path.exists(candidate_repo):
-        return candidate_repo
-
-    candidate_backend = os.path.join(backend_root, path)
-    if os.path.exists(candidate_backend):
-        return candidate_backend
-
-    return candidate_repo
-
-
 class CadExportAnonThrottle(AnonRateThrottle):
     """Guests: a tighter limit than the global anonymous rate, since a CAD build is expensive."""
 
@@ -166,7 +150,11 @@ class CADExport(APIView):
         if not brep_path:
             return error_response('cad_export_failed', "CAD export failed: adapter returned empty brep_path", 422)
 
-        brep_abs = _resolve_file_path(brep_path, repo_root, backend_root)
+        # Look the file up by name in the storage folder, so only a stored file is ever opened.
+        _, brep_abs = _find_stored_file(storage_roots, os.path.basename(brep_path))
+        if brep_abs is None:
+            logger.error("[CADExport] The built CAD file is missing from the CAD storage folder")
+            return error_response('file_not_found', f"{format_type.upper()} file does not exist.", 404)
 
         # Derive output path even if adapter returns non-brep (some adapters prefer STL/STEP).
         def _swap_ext(abs_path: str, new_ext: str) -> str:
@@ -219,22 +207,19 @@ class CADExport(APIView):
         if not request_id:
             return None
 
-        for storage_root in storage_roots:
-            brep_path = os.path.realpath(os.path.join(storage_root, f"{request_id}_{section}.brep"))
-            if _is_inside(storage_root, brep_path) and os.path.isfile(brep_path):
-                break
-        else:
+        storage_root, brep_path = _find_stored_file(storage_roots, f"{request_id}_{section}.brep")
+        if brep_path is None:
             return None
 
         # The design run already wrote these next to the BREP, so serve them as they are.
         if format_type == "brep":
             return self._file_response(brep_path, f"{request_id}_{section}.brep", delete=False)
         if format_type == "stl":
-            stl_path = brep_path[: -len(".brep")] + ".stl"
-            if os.path.isfile(stl_path):
+            _, stl_path = _find_stored_file([storage_root], f"{request_id}_{section}.stl")
+            if stl_path is not None:
                 return self._file_response(stl_path, f"{request_id}_{section}.stl", delete=False)
 
-            out_abs_path = os.path.join(storage_root, f"{uuid.uuid4()}_{section}.stl")
+            out_abs_path = os.path.join(storage_root, f"{uuid.uuid4()}.stl")
             try:
                 from apps.core.utils.mesh_export import write_stl
                 from apps.core.utils.report_image_generator import read_brep_file
@@ -255,7 +240,8 @@ class CADExport(APIView):
             return self._file_response(out_abs_path, f"{request_id}_{section}.stl", delete=True)
 
         # step/iges/ifc: convert the stored geometry, without recalculating the design.
-        out_abs_path = os.path.join(storage_root, f"{uuid.uuid4()}_{section}.{format_type}")
+        extension = {"step": ".step", "iges": ".iges", "ifc": ".ifc"}[format_type]
+        out_abs_path = os.path.join(storage_root, f"{uuid.uuid4()}{extension}")
         try:
             from apps.core.utils.report_image_generator import read_brep_file
 
@@ -297,6 +283,25 @@ class CADExport(APIView):
         response = FileResponse(BytesIO(file_bytes), content_type="application/octet-stream")
         response["Content-Disposition"] = f'attachment; filename="{download_name}"'
         return response
+
+
+def _find_stored_file(storage_roots, filename: str):
+    """Find the file named `filename` in one of `storage_roots`: (storage_root, path) or (None, None).
+
+    The path is built from the directory entry, not from the caller's name, so a request value
+    can only select a file that already exists in the CAD storage folder.
+    """
+    for storage_root in storage_roots:
+        try:
+            entries = os.listdir(storage_root)
+        except OSError:
+            continue
+        for entry in entries:
+            if entry == filename:
+                path = os.path.realpath(os.path.join(storage_root, entry))
+                if _is_inside(storage_root, path) and os.path.isfile(path):
+                    return storage_root, path
+    return None, None
 
 
 def _is_inside(root: str, path: str) -> bool:
