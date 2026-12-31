@@ -10,6 +10,7 @@ test ``weldOptions.test.js`` checks every module against them, and this test che
 
 No database is used.
 """
+import importlib
 import re
 from pathlib import Path
 
@@ -79,3 +80,15 @@ def test_the_web_dialog_offers_what_the_core_offers():
 def test_the_modules_with_a_weld_type_tab_are_the_butt_and_lap_joints():
     ids = set(_module_ids_with(KEY_DP_WELD_TYPE))
     assert {i.split(" Connection")[0] for i in ids} == {"Butt Joint Welded", "Lap Joint Welded"}
+
+
+@pytest.mark.parametrize("joint", ["butt", "lap"])
+@pytest.mark.parametrize("fab, expected", [
+    (None, "Shop weld"), (KEY_DP_FAB_SHOP, "Shop weld"), (KEY_DP_FAB_FIELD, "Field weld"),
+])
+def test_a_missing_weld_type_follows_the_fabrication(joint, fab, expected):
+    adapter = importlib.import_module(f"apps.modules.simple_connection.submodules.{joint}_joint_welded.adapter")
+    request = {KEY_DP_WELD_FAB: fab}
+    with pytest.raises(Exception):  # the rest of the request is missing; the defaults are filled first
+        adapter.validate_input(request)
+    assert request[KEY_DP_WELD_TYPE] == expected
