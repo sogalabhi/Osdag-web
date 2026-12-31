@@ -7,7 +7,7 @@ import { selectBaseProps } from './common';
  * output and runs the field's `onChange(value, context)`.
  */
 export const ListSelectField = ({ field, ctx }) => {
-  const { inputs, setInputs, isInputLocked, contextData, extraState, setExtraState, fieldErrors } = ctx;
+  const { inputs, setInputs, isInputLocked, contextData, fieldErrors } = ctx;
   let list = getOptionsForField(field, contextData, inputs);
   if (!list || list.length === 0) {
     list = contextData[FALLBACK_LIST_KEYS[field.type]] || [];
@@ -25,7 +25,7 @@ export const ListSelectField = ({ field, ctx }) => {
         const val = selected.value;
         setInputs((prev) => ({ ...prev, [field.key]: val, output: null }));
         if (typeof field.onChange === "function") {
-          field.onChange(val, { inputs, setInputs, contextData, extraState, setExtraState });
+          field.onChange(val, { inputs, setInputs, contextData });
         }
       }}
       menuPortalTarget={document.body}

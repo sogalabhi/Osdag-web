@@ -24,15 +24,15 @@ import { seatedAngleConfig } from "../modules/shearConnection/seatAngle/configs/
 import { finPlateConfig } from "../modules/shearConnection/finPlate/configs/finPlateConfig";
 import { cleatAngleConfig } from "../modules/shearConnection/cleatAngle/configs/cleatAngleConfig";
 import { endPlateConfig } from "../modules/shearConnection/endPlate/configs/endPlateConfig";
-import { CONN_CFBW, CONN_CWBW, KEY_END1, KEY_END2 } from "../constants/generated/coreKeys";
-import { LISTS } from "./cases/shared";
+import { CONN_CFBW, CONN_CWBW, KEY_END1, KEY_END2, KEY_SEC_PROFILE } from "../constants/generated/coreKeys";
+import { loadStateFromOsi } from "../modules/shared/utils/osiLoader";
+import { toDesignDictionary } from "../modules/shared/utils/osiSave";
+import { LISTS, formRecorder, wire } from "./cases/shared";
+import osiExamples from "./fixtures/osiExamples.json";
 
 import FIXED_FIXED from "../assets/CompressionMember/RRRRstrut.png";
 import FIXED_HINGED from "../assets/CompressionMember/RFRFstrut.png";
 import HINGED_FIXED from "../assets/CompressionMember/RRRFstrut.png";
-import STRUT_ANGLES from "../assets/CompressionMember/bA.png";
-import STRUT_CHANNELS from "../assets/CompressionMember/bC.png";
-import STRUT_STAR_ANGLES from "../assets/CompressionMember/bSA.png";
 import COLUMN_FIXED_FIXED from "../assets/CompressionMember/6.RRRR.PNG";
 import COLUMN_HINGED_HINGED from "../assets/CompressionMember/3.RFRF.PNG";
 import FLUSH from "../assets/flush_ep.png";
@@ -52,12 +52,10 @@ const PROFILES = ["Angles", "Back to Back Angles", "Star Angles", "Channels", "B
 const DATA = { ...LISTS, sectionProfileList: PROFILES, connectivityList: [CONN_CFBW, CONN_CWBW, "Beam-Beam"] };
 
 /** Holds the form state the way the module does and shows it. */
-function Host({ section, inputs: initialInputs = {}, extra = {}, selection = {}, contextData = DATA, spies = {} }) {
+function Host({ section, inputs: initialInputs = {}, selection = {}, contextData = DATA, spies = {} }) {
   const [inputs, setInputsState] = useState(initialInputs);
-  const [extraState, setExtraState] = useState(extra);
   const [selectionStates, setSelectionStates] = useState(selection);
   const setInputs = useCallback((next) => setInputsState((prev) => (typeof next === "function" ? next(prev) : next)), []);
-  const setExtra = useCallback((next) => setExtraState((prev) => (typeof next === "function" ? next(prev) : next)), []);
   const updateSelectionState = useCallback(
     (key, value) => {
       spies.updateSelectionState?.(key, value);
@@ -77,14 +75,11 @@ function Host({ section, inputs: initialInputs = {}, extra = {}, selection = {},
         updateModalState={spies.updateModalState ?? (() => {})}
         toggleAllSelected={() => {}}
         contextData={contextData}
-        extraState={extraState}
-        setExtraState={setExtra}
         updateSelectedItems={() => {}}
         setModalDynamicSrc={() => {}}
         onRefetchModuleOptions={() => {}}
       />
       <output data-testid="inputs">{JSON.stringify(inputs)}</output>
-      <output data-testid="extra">{JSON.stringify(extraState)}</output>
     </ModuleContext.Provider>
   );
 }
@@ -102,7 +97,6 @@ async function show(config, key, props = {}) {
 }
 
 const inputsNow = () => JSON.parse(screen.getByTestId("inputs").textContent);
-const extraNow = () => JSON.parse(screen.getByTestId("extra").textContent);
 const pictures = () => screen.queryAllByAltText("Connection type").map((img) => img.getAttribute("src"));
 const picture = () => {
   const all = pictures();
@@ -148,7 +142,6 @@ describe.each([
     await show(config, "section_profile", { inputs: { section_profile: "Angles", section_designation: ["50 x 50 x 6"], location: "Short Leg" } });
     pick("Section Profile", "Channels");
     expect(inputsNow()).toMatchObject({ section_profile: "Channels", section_designation: [], location: "Web" });
-    expect(extraNow().selectedProfile).toBe("Channels");
   });
 
   it("goes back to the first location of the angle profiles", async () => {
@@ -166,14 +159,58 @@ describe.each([
   });
 });
 
-describe("the profile picture of the struts", () => {
-  it("shows the angle picture until a profile is chosen, then the picture of each choice", async () => {
-    await show(strutsBoltedConfig, "section_profile", { inputs: { section_profile: "Angles" } });
-    expect(picture()).toBe(STRUT_ANGLES);
-    pick("Section Profile", "Channels");
-    expect(picture()).toBe(STRUT_CHANNELS);
-    pick("Section Profile", "Star Angles");
-    expect(picture()).toBe(STRUT_STAR_ANGLES);
+describe.each([
+  ["struts, bolted", strutsBoltedConfig],
+  ["struts, welded", strutsWeldedConfig],
+  ["tension member, bolted", boltedToEndConfig],
+  ["tension member, welded", weldedToEndConfig],
+])("the profile picture of %s", (_name, config) => {
+  const profilePicture = (profile) => screen.getByAltText(`${profile} section`).getAttribute("src");
+  const expected = (profile) => config.getSectionImage(profile);
+
+  it("is another picture for each profile", () => {
+    expect(new Set([...PROFILES.map(expected), expected("none")]).size).toBe(PROFILES.length + 1);
+  });
+
+  it("follows each choice, and its alt text names the profile", async () => {
+    await show(config, "section_profile", { inputs: { section_profile: config.defaultInputs.section_profile } });
+    expect(profilePicture(config.defaultInputs.section_profile)).toBe(expected(config.defaultInputs.section_profile));
+    for (const profile of [...PROFILES, "Angles"]) {
+      pick("Section Profile", profile);
+      expect(profilePicture(profile)).toBe(expected(profile));
+    }
+  });
+
+  // loading an .osi file and opening a project both go through `loadStateFromOsi`
+  it.each(PROFILES)("shows %s after loading an .osi file and after reopening a saved project", async (profile) => {
+    const { state, options } = formRecorder(config);
+    loadStateFromOsi({ [KEY_SEC_PROFILE]: profile }, options);
+    const view = await show(config, "section_profile", { inputs: state.inputs });
+    expect(profilePicture(profile)).toBe(expected(profile));
+    view.unmount();
+
+    const saved = wire(toDesignDictionary({
+      moduleConfig: config, inputs: state.inputs, allSelected: state.allSelected,
+      contextData: LISTS, extraState: {}, designPrefOverrides: {},
+    }));
+    const reopened = formRecorder(config);
+    loadStateFromOsi(saved, reopened.options);
+    await show(config, "section_profile", { inputs: reopened.state.inputs });
+    expect(profilePicture(profile)).toBe(expected(profile));
+  });
+});
+
+describe("the desktop .osi examples of the tension members", () => {
+  const configs = [boltedToEndConfig, weldedToEndConfig];
+  const examples = Object.entries(osiExamples).filter(([, { module }]) => configs.some((c) => c.designType === module));
+
+  it.each(examples)("%s shows the picture of its profile", async (_name, { module, payload }) => {
+    const config = configs.find((c) => c.designType === module);
+    const { state, options } = formRecorder(config);
+    loadStateFromOsi(payload, options);
+    await show(config, "section_profile", { inputs: state.inputs });
+    const profile = payload[KEY_SEC_PROFILE];
+    expect(screen.getByAltText(`${profile} section`).getAttribute("src")).toBe(config.getSectionImage(profile));
   });
 });
 

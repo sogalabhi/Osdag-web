@@ -1183,7 +1183,6 @@ export const EngineeringModule = ({
             toggleAllSelected={toggleAllSelected}
             contextData={contextData}
             extraState={extraState}
-            setExtraState={setExtraState}
             updateSelectedItems={updateSelectedItems}
             setModalDynamicSrc={setModalDynamicSrc}
             onRefetchModuleOptions={refetchModuleOptions}

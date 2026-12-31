@@ -140,10 +140,8 @@ Osdag-Web implements this declaratively within the module's input config file (e
   label: "Column Section",
   type: "select",
   options: "columnList",
-  conditionalDisplay: (extraState) => {
-    const connectivity = extraState?.selectedOption;
-    return connectivity === CONN_CFBW || connectivity === CONN_CWBW;
-  }
+  conditionalDisplay: (extraState, inputs) =>
+    [CONN_CFBW, CONN_CWBW].includes(inputs?.connectivity)
 }
 ```
 The [BaseInputDock.jsx](../frontend/src/modules/shared/components/BaseInputDock.jsx) component evaluates this callback on render. If the condition returns `false`, the field is omitted from the DOM.
@@ -152,14 +150,21 @@ The [BaseInputDock.jsx](../frontend/src/modules/shared/components/BaseInputDock.
 
 ## 6.4 Contextual Dropdown Images
 
-To aid usability, Osdag-Web changes side panel schematic images to match active selection choices. For example:
-* Adjusting the Connectivity option updates the connection schema.
-* Selecting a specific hollow section type (SHS vs. CHS) updates the base plate cross-sectional layout sketch.
+To aid usability, the input dock shows a schematic of the current choice and changes it with the choice: the connectivity, the end plate type, the section profile of the struts and tension members, and the end conditions.
 
-This is driven by reactive state observers inside [EngineeringModule.jsx](../frontend/src/modules/shared/components/EngineeringModule.jsx):
-1. User changes a driver dropdown input value (e.g. `beam_section`).
-2. The `onChange` observer matches the selection to structural graphics maps.
-3. The component updates the `imageSource` state inside `extraState`, which immediately refreshes the visual diagram rendering below the input dock.
+Each picture is declared by its field and computed from the inputs:
+
+```javascript
+{
+  key: "profile_image",
+  type: "image",
+  conditionalDisplay: () => true,
+  imageSource: (_extraState, inputs) => strutsBoltedConfig.getSectionImage(inputs.section_profile),
+  alt: (inputs) => `${inputs.section_profile} section`,
+}
+```
+
+Nothing is stored for a picture, so it is right after a choice, after an `.osi` file is loaded and after a project is opened.
 
 ---
 
@@ -178,7 +183,7 @@ The input form engine supports several custom declarative field types defined in
    * **`Customized`**: Displays a button that opens a transfer modal (Ant Design Transfer) where the user can pick multiple custom sizes (e.g. iterating through Bolt Diameters `[16, 20, 24]` or Plate Thicknesses `[8, 10, 12]`).
 5. **`dynamicSelect`**: Options lists populated dynamically based on calculations or other selected variables.
 6. **`number` / `text`**: Standard text input fields. They intercept key strokes to block letters, allow only positive or negative decimal numbers, and sanitize formats in real time.
-7. **`image`**: Displays a diagram. Its `imageSource(extraState, inputs)` callback returns the image URL and is called on every render, so the picture can follow any input (for example the strut end conditions `end_condition_1` / `end_condition_2`) as well as `extraState`. Note the argument order: `extraState` comes first, as in `conditionalDisplay`.
+7. **`image`**: Displays a diagram. Its `imageSource(extraState, inputs)` callback returns the image URL and is called on every render, so the picture can follow any input (for example the section profile, or the strut end conditions `end_condition_1` / `end_condition_2`). Note the argument order: `extraState` comes first, as in `conditionalDisplay`. An optional `alt(inputs)` describes the picture.
 
 ---
 
