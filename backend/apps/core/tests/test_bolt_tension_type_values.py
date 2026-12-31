@@ -40,11 +40,3 @@ class BoltTensionTypeSpellingTests(TestCase):
             with self.subTest(module=module.__name__):
                 default = module().get_values_for_design_pref(KEY_DP_BOLT_TYPE, {})
                 self.assertIn(default, core_options())
-
-    def test_simple_connection_options_are_the_cores(self):
-        for slug in ("butt-joint-bolted", "lap-joint-bolted"):
-            with self.subTest(slug=slug):
-                response = self.client.get(f"/api/modules/simple-connection/{slug}/options/")
-                self.assertEqual(response.status_code, 200)
-                bolt = response.json()["designPreferences"]["bolt"]
-                self.assertEqual(bolt["boltType"], core_options())

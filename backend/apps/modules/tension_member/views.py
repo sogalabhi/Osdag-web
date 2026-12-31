@@ -17,6 +17,7 @@ from apps.core import catalog
 from apps.core.models import CustomMaterials
 from apps.sections.options_merge import merge_user_sections_into_options
 from apps.core.utils.api_errors import error_response, internal_error_response
+from apps.modules.options import plate_thicknesses, property_classes
 
 
 # Mapping from tension-member slug to report module_id
@@ -76,19 +77,9 @@ class TensionMemberViewSet(viewsets.ViewSet):
         def bolt_diameters():
             return catalog.bolt_diameters()
 
-        property_classes = ['3.6', '4.6', '4.8', '5.6', '5.8', '6.8', '8.8', '9.8', '10.9', '12.9']
-        thickness_list = [
-            '8', '10', '12', '14', '16', '18', '20', '22', '25', '28', '32', '36', '40', '45', '50',
-            '56', '63', '75', '80', '90', '100', '110', '120'
-        ]
         # The core's own list, shared by both tension modules (ends with Back to Back Channels).
         section_profiles = list(VALUES_SEC_PROFILE_2)
-        bolt_hole_type_list = ["Standard", "Over-sized"]
         bolt_type_list = ["Bearing Bolt", "Friction Grip Bolt"]
-        bolt_slip_factor_list = ["0.3", "0.5"]
-        design_method_list = ["Limit State Design", "Working Stress Design"]
-        edge_type_list = ["Rolled, machine-flame cut, sawn and planed"]
-        corrosive_influences_list = ["Yes", "No"]
 
         try:
             if slug == 'bolted':
@@ -99,14 +90,9 @@ class TensionMemberViewSet(viewsets.ViewSet):
                     'angleList': catalog.designations("Angles"),
                     'channelList': catalog.designations("Channels"),
                     'boltDiameterList': bolt_diameters(),
-                    'propertyClassList': property_classes,
-                    'thicknessList': thickness_list,
-                    'boltHoleTypeList': bolt_hole_type_list,
+                    'propertyClassList': property_classes(),
+                    'thicknessList': plate_thicknesses(),
                     'boltTypeList': bolt_type_list,
-                    'boltSlipFactorList': bolt_slip_factor_list,
-                    'designMethodList': design_method_list,
-                    'edgeTypeList': edge_type_list,
-                    'corrosiveInfluencesList': corrosive_influences_list,
                 }
                 return Response(
                     merge_user_sections_into_options(request, data),
@@ -120,10 +106,7 @@ class TensionMemberViewSet(viewsets.ViewSet):
                     'sectionProfileList': section_profiles,
                     'angleList': catalog.designations("Angles"),
                     'channelList': catalog.designations("Channels"),
-                    'thicknessList': thickness_list,
-                    'designMethodList': design_method_list,
-                    'edgeTypeList': edge_type_list,
-                    'corrosiveInfluencesList': corrosive_influences_list,
+                    'thicknessList': plate_thicknesses(),
                 }
                 return Response(
                     merge_user_sections_into_options(request, data),

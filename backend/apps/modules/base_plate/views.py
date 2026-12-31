@@ -18,6 +18,7 @@ from apps.core.utils.module_helpers import (
 from . import MODULE_ID
 from .service import BasePlateService
 from .adapter import create_from_input, hollow_section_designations
+from apps.modules.options import property_classes
 from apps.sections.options_merge import merge_user_sections_into_options
 from apps.core.utils.api_errors import error_response, internal_error_response
 
@@ -30,8 +31,6 @@ ANCHOR_TYPE_LIST = ['End Plate Type', 'IS 5624-Type A', 'IS 5624-Type B']
 WELD_TYPE_LIST = ['Fillet Weld']
 # Anchor diameters: IS 5624 notation (must match osdag_core other_standards.table1 keys: M8..M72)
 ANCHOR_DIAMETER_LIST = ['M8', 'M10', 'M12', 'M16', 'M20', 'M24', 'M30', 'M36', 'M42', 'M48', 'M56', 'M64', 'M72']
-# Match desktop IS1367_Part3_2002.get_bolt_PC() (Table 1 of IS 1367 Part-3:2002)
-ANCHOR_GRADE_LIST = ['3.6', '4.6', '4.8', '5.6', '5.8', '6.8', '8.8', '9.8', '10.9', '12.9']
 
 
 class BasePlateViewSet(viewsets.ViewSet):
@@ -73,7 +72,7 @@ class BasePlateViewSet(viewsets.ViewSet):
                 'profileList': ['Columns', 'Beams'],
                 'materialList': material_list(),
                 'anchorDiameterList': ANCHOR_DIAMETER_LIST,
-                'anchorGradeList': ANCHOR_GRADE_LIST,
+                'anchorGradeList': property_classes(),
                 'footingGradeList': FOOTING_GRADE_LIST,
                 'connectivityList': CONNECTIVITY_LIST,
                 'weldTypeList': WELD_TYPE_LIST,
