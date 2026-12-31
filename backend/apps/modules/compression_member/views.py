@@ -22,6 +22,7 @@ from apps.core.models import CustomMaterials
 from apps.core.osdag_overrides import unknown_material_error, user_id_from_request, user_rows
 from apps.sections.options_merge import merge_user_sections_into_options
 from apps.core.utils.api_errors import error_response, internal_error_response
+from apps.modules.options import plate_thicknesses, property_classes
 
 
 # Mapping from compression-member submodule slug to report module_id
@@ -92,21 +93,9 @@ class CompressionMemberViewSet(viewsets.ViewSet):
         def bolt_diameters():
             return catalog.bolt_diameters()
 
-        property_classes = ['3.6', '4.6', '4.8', '5.6', '5.8', '6.8', '8.8', '9.8', '10.9', '12.9']
-        thickness_list = [
-            '8', '10', '12', '14', '16', '18', '20', '22', '25', '28', '32', '36', '40', '45', '50',
-            '56', '63', '75', '80', '90', '100', '110', '120'
-        ]
         section_profiles = ["Angles", "Back to Back Angles", "Star Angles", "Channels", "Back to Back Channels"]
-        bolt_hole_type_list = ["Standard", "Over-sized"]
         bolt_type_list = ["Bearing Bolt", "Friction Grip Bolt"]
-        bolt_slip_factor_list = ["0.2", "0.3", "0.48", "0.5"]
-        design_method_list = ["Limit State Design"]
-        edge_type_list = ["Rolled, machine-flame cut, sawn and planed"]
-        corrosive_influences_list = ["Yes", "No"]
         end_condition_list = ["Fixed", "Hinged", "Free"]
-        load_type_list = ["Concentric Load", "Leg Load"]
-        conn_location_list = ["Long Leg", "Short Leg"]
 
         try:
             if slug == 'struts-bolted':
@@ -117,17 +106,10 @@ class CompressionMemberViewSet(viewsets.ViewSet):
                     'angleList': catalog.designations("Angles"),
                     'channelList': catalog.designations("Channels"),
                     'boltDiameterList': bolt_diameters(),
-                    'propertyClassList': property_classes,
-                    'thicknessList': thickness_list,
-                    'boltHoleTypeList': bolt_hole_type_list,
+                    'propertyClassList': property_classes(),
+                    'thicknessList': plate_thicknesses(),
                     'boltTypeList': bolt_type_list,
-                    'boltSlipFactorList': bolt_slip_factor_list,
-                    'designMethodList': design_method_list,
-                    'edgeTypeList': edge_type_list,
-                    'corrosiveInfluencesList': corrosive_influences_list,
                     'endConditionList': end_condition_list,
-                    'loadTypeList': load_type_list,
-                    'connLocationList': conn_location_list,
                 }
                 return Response(
                     merge_user_sections_into_options(request, data),
@@ -141,13 +123,8 @@ class CompressionMemberViewSet(viewsets.ViewSet):
                     'sectionProfileList': section_profiles,
                     'angleList': catalog.designations("Angles"),
                     'channelList': catalog.designations("Channels"),
-                    'thicknessList': thickness_list,
-                    'designMethodList': design_method_list,
-                    'edgeTypeList': edge_type_list,
-                    'corrosiveInfluencesList': corrosive_influences_list,
+                    'thicknessList': plate_thicknesses(),
                     'endConditionList': end_condition_list,
-                    'loadTypeList': load_type_list,
-                    'connLocationList': conn_location_list,
                 }
                 return Response(
                     merge_user_sections_into_options(request, data),

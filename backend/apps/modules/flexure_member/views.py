@@ -90,17 +90,6 @@ class FlexureMemberViewSet(viewsets.ViewSet):
             {'value': 'Free', 'label': 'Free'}
         ]
 
-        allowable_class_list = [
-            'Plastic',
-            'Compact',
-            'Semi-Compact',
-            'Slender'
-        ]
-
-        design_methods = [
-            {'value': 'Limit State Design', 'label': 'Limit State Design'}
-        ]
-
         try:
             # -------------------------------
             # Simply Supported Beam
@@ -111,11 +100,9 @@ class FlexureMemberViewSet(viewsets.ViewSet):
                     'columnList': column_list(),  # Optional if profile switch supported
                     'sectionProfileList': ["Beams and Columns"],
                     'materialList': material_list(),
-                    'designMethodList': design_methods,
                     'supportTypeList': support_types,
                     'torsionalRestraintList': restraint_types,
                     'warpingRestraintList': restraint_types,
-                    'allowableClassList': allowable_class_list
                 }
                 return Response(
                     merge_user_sections_into_options(request, data),
@@ -127,11 +114,9 @@ class FlexureMemberViewSet(viewsets.ViewSet):
                     'columnList': column_list(),
                     'sectionProfileList': ["Beams and Columns"],
                     'materialList': material_list(),
-                    'designMethodList': design_methods,
                     'supportTypeList': support_types,
                     'torsionalRestraintList': restraint_types,
                     'warpingRestraintList': restraint_types,
-                    'allowableClassList': allowable_class_list
                 }
                 return Response(
                     merge_user_sections_into_options(request, data),
@@ -143,28 +128,12 @@ class FlexureMemberViewSet(viewsets.ViewSet):
                     {'value': 'Minor Laterally Unsupported', 'label': 'Minor Laterally Unsupported'},
                     {'value': 'Major Laterally Unsupported', 'label': 'Major Laterally Unsupported'},
                 ]
-                support_restraint_list = [
-                    {'value': 'Continuous, with lateral restraint to top flange', 'label': 'Continuous, with lateral restraint to top flange'},
-                    {'value': 'Continuous, with partial torsional restraint', 'label': 'Continuous, with partial torsional restraint'},
-                    {'value': 'Continuous, with lateral and torsional restraint', 'label': 'Continuous, with lateral and torsional restraint'},
-                    {'value': 'Restrained laterally, torsionally and against rotation on flange', 'label': 'Restrained laterally, torsionally and against rotation on flange'},
-                ]
-                top_restraint_list = [
-                    {'value': 'Free', 'label': 'Free'},
-                    {'value': 'Lateral restraint to top flange', 'label': 'Lateral restraint to top flange'},
-                    {'value': 'Torsional restraint', 'label': 'Torsional restraint'},
-                    {'value': 'Lateral and Torsional restraint', 'label': 'Lateral and Torsional restraint'},
-                ]
                 data = {
                     'beamList': beam_list(),
                     'columnList': column_list(),
                     'sectionProfileList': ["Beams and Columns"],
                     'materialList': material_list(),
-                    'designMethodList': design_methods,
                     'supportTypeList': cantilever_support_types,
-                    'supportRestraintList': support_restraint_list,
-                    'topRestraintList': top_restraint_list,
-                    'allowableClassList': allowable_class_list
                 }
                 return Response(
                     merge_user_sections_into_options(request, data),

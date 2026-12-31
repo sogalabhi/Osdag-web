@@ -26,8 +26,6 @@ export default function ModuleReducer(state, action) {
         channelList = [],
         sectionProfileList = [],
         endPlateTypeList = [],
-        weldTypes = [],
-        weldFab = [],
         coverPlateList = [],
         weldSizeList = [],
       } = action.payload;
@@ -55,8 +53,6 @@ export default function ModuleReducer(state, action) {
         endPlateTypeList,
 
         // Welding data
-        weldTypes,
-        weldFab,
         weldSizeList,
 
         // Clear any previous errors

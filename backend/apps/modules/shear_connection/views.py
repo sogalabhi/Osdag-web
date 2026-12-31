@@ -21,6 +21,7 @@ from apps.core import catalog
 from apps.core.models import CustomMaterials
 from apps.sections.options_merge import merge_user_sections_into_options
 from apps.core.utils.api_errors import error_response, internal_error_response
+from apps.modules.options import plate_thicknesses, property_classes
 
 
 SHEAR_REPORT_MODULE_ID_MAP = {
@@ -80,11 +81,6 @@ class ShearConnectionViewSet(viewsets.ViewSet):
         def bolt_diameters():
             return catalog.bolt_diameters()
 
-        property_classes = ['3.6', '4.6', '4.8', '5.6', '5.8', '6.8', '8.8', '9.8', '10.9', '12.9']
-        thickness_list = [
-            '8', '10', '12', '14', '16', '18', '20', '22', '25', '28', '32', '36', '40', '45', '50',
-            '56', '63', '75', '80', '90', '100', '110', '120'
-        ]
         connectivity_common = list(VALUES_CONN)
 
         try:
@@ -95,8 +91,8 @@ class ShearConnectionViewSet(viewsets.ViewSet):
                     'beamList': catalog.designations("Beams"),
                     'materialList': material_list(),
                     'boltDiameterList': bolt_diameters(),
-                    'propertyClassList': property_classes,
-                    'thicknessList': thickness_list,
+                    'propertyClassList': property_classes(),
+                    'thicknessList': plate_thicknesses(),
                 }
                 merged_data = merge_user_sections_into_options(request, data)
                 return Response(
@@ -112,7 +108,7 @@ class ShearConnectionViewSet(viewsets.ViewSet):
                     'materialList': material_list(),
                     'angleList': catalog.designations("Angles"),
                     'boltDiameterList': bolt_diameters(),
-                    'propertyClassList': property_classes,
+                    'propertyClassList': property_classes(),
                 }
                 return Response(
                     merge_user_sections_into_options(request, data),
@@ -127,8 +123,8 @@ class ShearConnectionViewSet(viewsets.ViewSet):
                     'beamList': catalog.designations("Beams"),
                     'materialList': material_list(),
                     'boltDiameterList': bolt_diameters(),
-                    'propertyClassList': property_classes,
-                    'thicknessList': thickness_list,
+                    'propertyClassList': property_classes(),
+                    'thicknessList': plate_thicknesses(),
                 }
                 return Response(
                     merge_user_sections_into_options(request, data),
@@ -145,8 +141,8 @@ class ShearConnectionViewSet(viewsets.ViewSet):
                     'topAngleList': catalog.designations("Angles"),
                     'boltDiameterList': bolt_diameters(),
                     'boltTypeList': ['Bearing Bolt', 'Friction Grip Bolt'],
-                    'propertyClassList': property_classes,
-                    'thicknessList': thickness_list,
+                    'propertyClassList': property_classes(),
+                    'thicknessList': plate_thicknesses(),
                 }
                 return Response(
                     merge_user_sections_into_options(request, data),

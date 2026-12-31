@@ -20,6 +20,7 @@ from osdag_core.Common import (
 )
 from .registry import SimpleConnectionRegistry
 from apps.core.utils.api_errors import error_response, internal_error_response
+from apps.modules.options import plate_thicknesses, property_classes
 
 logger = logging.getLogger(__name__)
 
@@ -67,69 +68,26 @@ class SimpleConnectionViewSet(viewsets.ViewSet):
         def bolt_diameters():
             return catalog.bolt_diameters()
 
-        property_classes = ['3.6', '4.6', '4.8', '5.6', '5.8', '6.8', '8.8', '9.8', '10.9', '12.9']
-        thickness_list = [
-            '8', '10', '12', '14', '16', '18', '20', '22', '25', '28', '32', '36', '40', '45', '50',
-            '56', '63', '75', '80', '90', '100', '110', '120'
-        ]
         cover_plate_list = ['Single-Cover', 'Double-Cover']
         weld_size_list = ['4', '5', '6', '8', '10', '12']
-
-        # Design preferences options
-        # The core's Bolt tab Type options (Main.bolt_values in osdag_core/design_type/main.py)
-        bolt_type_list = ['Pre-tensioned', 'Non pre-tensioned']
-        bolt_hole_type_list = ['Standard', 'Over-sized']
-        slip_factor_list = ['0.3', '0.45', '0.5']
-        edge_type_list = ['Sheared or hand flame cut', 'Rolled, machine-flame cut, sawn and planed']
-        weld_type_list = ['Shop weld', 'Field weld']
-        design_for_list = ['Tension', 'Compression']
-        packing_plate_list = ['Yes', 'No']
 
         try:
             if slug in ('butt-joint-bolted', 'lap-joint-bolted'):
                 data = {
                     'materialList': material_list(),
-                    'thicknessList': thickness_list,
+                    'thicknessList': plate_thicknesses(),
                     'coverPlateList': cover_plate_list,
                     'boltDiameterList': bolt_diameters(),
-                    'propertyClassList': property_classes,
-                    # Design preferences
-                    'designPreferences': {
-                        'bolt': {
-                            'boltType': bolt_type_list,
-                            'boltHoleType': bolt_hole_type_list,
-                            'slipFactor': slip_factor_list,
-                        },
-                        'detailing': {
-                            'edgeType': edge_type_list,
-                        },
-                        'design': {
-                            'designFor': design_for_list,
-                        }
-                    }
+                    'propertyClassList': property_classes(),
                 }
                 return Response(data, status=status.HTTP_200_OK)
 
             if slug in ('butt-joint-welded', 'lap-joint-welded'):
                 data = {
                     'materialList': material_list(),
-                    'thicknessList': thickness_list,
+                    'thicknessList': plate_thicknesses(),
                     'coverPlateList': cover_plate_list,
                     'weldSizeList': weld_size_list,
-                    # Design preferences
-                    'designPreferences': {
-                        'weld': {
-                            'weldType': weld_type_list,
-                            # weldMaterialGradeOverwrite is a text input (Fu in MPa)
-                        },
-                        'detailing': {
-                            'edgeType': edge_type_list,
-                            'packingPlate': packing_plate_list if slug == 'butt-joint-welded' else None,
-                        },
-                        'design': {
-                            'designFor': design_for_list,
-                        }
-                    }
                 }
                 return Response(data, status=status.HTTP_200_OK)
 

@@ -42,8 +42,6 @@ let initialValue = {
   channelList: [],
 
   // Welded connection specific
-  weldTypes: [],
-  weldFab: [],
   weldSizeList: [],
 
   // End plate specific
@@ -360,8 +358,6 @@ export const ModuleProvider = ({ children }) => {
         sectionDesignation: state.sectionDesignation,
 
         // Welded connection specific
-        weldTypes: state.weldTypes,
-        weldFab: state.weldFab,
 
         // End plate specific
         endPlateTypeList: state.endPlateTypeList,
