@@ -10,6 +10,9 @@ import { describe, expect, it } from "vitest";
 
 import { MODULES } from "./cases";
 import openDefaults from "./fixtures/designPrefOpenDefaults.json";
+// What the server answers per module, pinned by the backend's test_design_pref_sync_golden.
+import syncGolden from "../../../backend/apps/core/tests/fixtures/design_pref_sync_golden.json";
+import { PREF_CORE_KEYS } from "../modules/shared/config/prefCoreKeys";
 import { getDesignPrefConfig } from "../modules/shared/config/designPrefModuleConfig";
 import { buildPrefDraft, findEmptyPrefField } from "../modules/shared/utils/designPrefValidation";
 
@@ -29,6 +32,23 @@ describe("Additional Inputs: Save works straight after opening", () => {
       const merged = { ...resolved, ...prefConfig.getDefaultPrefs(resolved, module, resolved) };
       const prefs = prefConfig.getInitialPrefs(merged, module);
       expect(findEmptyPrefField(buildPrefDraft(prefs, module))).toBeNull();
+    });
+  }
+});
+
+describe("Additional Inputs: no value is invented for a key the core defaults", () => {
+  for (const { name, config } of MODULES) {
+    const module = config.designType;
+
+    it(name, () => {
+      const defaulted = syncGolden.modules[module].reset.metadata.defaulted_keys;
+      // With nothing to show, what the dialog still holds is its own fallbacks.
+      const prefs = getDesignPrefConfig(module).getInitialPrefs({}, module);
+      const invented = Object.entries(prefs)
+        .filter(([, value]) => value !== undefined)
+        .flatMap(([field]) => [config.coreKeys?.[field] ?? PREF_CORE_KEYS[field] ?? field].flat())
+        .filter((key) => defaulted.includes(key));
+      expect(invented).toEqual([]);
     });
   }
 });

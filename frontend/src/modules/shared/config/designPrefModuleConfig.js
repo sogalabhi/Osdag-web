@@ -47,7 +47,6 @@ import {
   KEY_DP_DESIGN_METHOD,
   KEY_DP_DETAILING_CORROSIVE_INFLUENCES,
   KEY_DP_DETAILING_EDGE_TYPE,
-  KEY_DP_FAB_SHOP,
   KEY_DP_WELD_FAB,
   KEY_DP_WELD_MATERIAL_G_O,
   KEY_ST_KEY_MATERIAL,
@@ -59,6 +58,7 @@ import {
   FLEXURE_OPTIMIZATION_DEFAULTS,
   strutOptimizationDefaults,
   strutOptimizationLayout,
+  WELD_TYPE_SHOP,
 } from "./prefOptions";
 import { PLATE_GIRDER_OPTIMISATION_DEFAULTS } from "../../flexuralMember/plateGirder/configs/plateGirderPrefOptions";
 
@@ -88,24 +88,23 @@ const ALL_TABS = [
 /*
  * The dialog shows what the form holds, which is what the user saved or what the "open" sync took
  * from the core: no Additional Inputs value is invented here. A fallback is left only for a field
- * the dialog lists although the module's core has no value for it (the core never reads it), so
- * that Save is not blocked by an empty field.
+ * the dialog holds although the sync does not default it for the module, so that Save is not blocked
+ * by an empty field. If the server does not answer, the other fields stay empty and Save asks for them.
  */
-// Fin plate and header plate. The sync answers every one of these from their cores; the fallbacks
-// are for the packing plate no shear core has.
+// Fin plate and header plate. No shear core has the packing plate or Design.For.
 const DEFAULT_INITIAL_PREFS = (inputs) => ({
   supported_material: inputs.supported_material,
   supporting_material: inputs.supporting_material,
   connector_material: inputs.connector_material,
-  bolt_tension_type: inputs.bolt_tension_type ?? "Pre-tensioned",
-  bolt_hole_type: inputs.bolt_hole_type ?? "Standard",
-  bolt_slip_factor: inputs.bolt_slip_factor ?? "0.2",
-  weld_fab: inputs.weld_fab ?? KEY_DP_FAB_SHOP,
-  weld_material_grade: inputs.weld_material_grade || "290",
-  detailing_edge_type: inputs.detailing_edge_type ?? "Sheared or hand flame cut",
+  bolt_tension_type: inputs.bolt_tension_type,
+  bolt_hole_type: inputs.bolt_hole_type,
+  bolt_slip_factor: inputs.bolt_slip_factor,
+  weld_fab: inputs.weld_fab,
+  weld_material_grade: inputs.weld_material_grade,
+  detailing_edge_type: inputs.detailing_edge_type,
   detailing_packing_plate: inputs.detailing_packing_plate ?? "Yes",
-  detailing_gap: inputs.detailing_gap ?? "0",
-  detailing_corr_status: inputs.detailing_corr_status ?? "No",
+  detailing_gap: inputs.detailing_gap,
+  detailing_corr_status: inputs.detailing_corr_status,
   design_method: inputs.design_method,
   design_for: inputs.design_for ?? "Tension",
 });
@@ -192,7 +191,7 @@ const DESIGN_PREF_CONFIG = {
     tabIds: [10, 11],
     initialTabIndex: 10,
     getInitialPrefs: (inputs) => ({
-      weld_fab: inputs.weld_fab ?? "Shop weld", // the core's Weld.Type; the sync does not answer it
+      weld_fab: inputs.weld_fab ?? WELD_TYPE_SHOP, // the core's Weld.Type; the sync does not answer it
       weld_material_grade: inputs.weld_material_grade,
       detailing_edge_type: inputs.detailing_edge_type,
       detailing_packing_plate: inputs.detailing_packing_plate,
@@ -204,7 +203,7 @@ const DESIGN_PREF_CONFIG = {
     tabIds: [10, 11],
     initialTabIndex: 10,
     getInitialPrefs: (inputs) => ({
-      weld_fab: inputs.weld_fab ?? "Shop weld", // the core's Weld.Type; the sync does not answer it
+      weld_fab: inputs.weld_fab ?? WELD_TYPE_SHOP, // the core's Weld.Type; the sync does not answer it
       weld_material_grade: inputs.weld_material_grade,
       detailing_edge_type: inputs.detailing_edge_type,
       design_for: inputs.design_for ?? "Tension",
@@ -332,9 +331,6 @@ const DESIGN_PREF_CONFIG = {
     getInitialPrefs: (inputs) => ({
       // The Column Section tab: the column's material (Member.Material), the dock material until it is saved.
       supporting_material: inputs.supporting_material ?? inputs.member_material ?? inputs.material ?? "E 250 (Fe 410 W)A",
-      bolt_tension_type: inputs.bolt_tension_type ?? "Pre-tensioned", // not in the base plate's core
-      bolt_hole_type: inputs.bolt_hole_type ?? "Standard",
-      bolt_slip_factor: inputs.bolt_slip_factor ?? "0.3",
       weld_fab: inputs[KEY_DP_WELD_FAB] ?? inputs.weld_fab,
       weld_material_grade: inputs[KEY_DP_WELD_MATERIAL_G_O] || inputs.weld_material_grade,
       detailing_edge_type: inputs[KEY_DP_DETAILING_EDGE_TYPE] ?? inputs.detailing_edge_type,

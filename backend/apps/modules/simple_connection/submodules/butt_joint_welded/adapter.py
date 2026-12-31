@@ -42,7 +42,7 @@ def validate_input(input_values: Dict[str, Any]) -> None:
     if not iv.get(KEY_DP_WELD_FAB) or iv.get(KEY_DP_WELD_FAB, "").strip() == "":
         iv[KEY_DP_WELD_FAB] = "Shop Weld"
     if not iv.get(KEY_DP_WELD_TYPE) or iv.get(KEY_DP_WELD_TYPE, "").strip() == "":
-        iv[KEY_DP_WELD_TYPE] = iv.get(KEY_DP_WELD_FAB, "Shop Weld")
+        iv[KEY_DP_WELD_TYPE] = "Shop weld"  # Weld.Type's spelling; Weld.Fab's is "Shop Weld"
     # Downstream code reads the defaults from the caller's dict.
     input_values.update(iv)
     normalise_numeric_inputs(input_values)
