@@ -46,6 +46,7 @@ import {
   KEY_DP_WELD_FAB,
   KEY_DP_WELD_MATERIAL_G_O,
 } from "../../../constants/generated/coreKeys";
+import { rawListValue } from "../../shared/utils/buildPayload";
 import { applyFieldLists } from "../../shared/utils/fieldLists";
 // The Additional Inputs the request carries: the request key, then the form fields that hold it
 // (the first one with a value wins). The Weld, Detailing and Design tabs save under both their
@@ -151,11 +152,14 @@ export const basePlateConfig = {
     const section = inputs.member_designation;
     const memberDesignation =
       section != null && String(section).trim() !== "" ? String(section).trim() : "";
-    const toArr = (v) => (Array.isArray(v) && v.length ? v : []);
-    const diameterOcf = allSelected?.anchor_diameter_ocf ? (lists.anchorDiameterList || []) : toArr(inputs.anchor_diameter_ocf);
-    const gradeOcf = allSelected?.anchor_grade_ocf ? (lists.anchorGradeList || []) : toArr(inputs.anchor_grade_ocf);
-    const diameterIcf = allSelected?.anchor_diameter_icf ? (lists.anchorDiameterList || []) : toArr(inputs.anchor_diameter_icf);
-    const gradeIcf = allSelected?.anchor_grade_icf ? (lists.anchorGradeList || []) : toArr(inputs.anchor_grade_icf);
+    const anchors = (field, listName) => {
+      const value = rawListValue(allSelected?.[field], lists[listName] || [], inputs[field]);
+      return Array.isArray(value) ? value : [];
+    };
+    const diameterOcf = anchors("anchor_diameter_ocf", "anchorDiameterList");
+    const gradeOcf = anchors("anchor_grade_ocf", "anchorGradeList");
+    const diameterIcf = anchors("anchor_diameter_icf", "anchorDiameterList");
+    const gradeIcf = anchors("anchor_grade_icf", "anchorGradeList");
     return {
       [KEY_MODULE]: KEY_DISP_BASE_PLATE,
       [KEY_SECSIZE]: memberDesignation,

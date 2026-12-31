@@ -3,20 +3,9 @@ import { MATERIAL_CORE_KEYS, PREF_CORE_KEYS } from '../../shared/config/prefCore
 import {
   KEY_AXIAL,
   KEY_CONN,
-  KEY_CONNECTOR_MATERIAL,
   KEY_D,
   KEY_DISP_COLUMNENDPLATE,
-  KEY_DP_BOLT_HOLE_TYPE,
-  KEY_DP_BOLT_SLIP_FACTOR,
-  KEY_DP_BOLT_TYPE,
-  KEY_DP_DESIGN_METHOD,
-  KEY_DP_DETAILING_CORROSIVE_INFLUENCES,
-  KEY_DP_DETAILING_EDGE_TYPE,
-  KEY_DP_DETAILING_GAP,
-  KEY_DP_WELD_FAB,
-  KEY_DP_WELD_MATERIAL_G_O,
   KEY_GRD,
-  KEY_MATERIAL,
   KEY_MODULE,
   KEY_MOMENT,
   KEY_PLATETHK,
@@ -27,6 +16,7 @@ import {
   KEY_TYP,
   KEY_WELD_TYPE,
 } from "../../../constants/generated/coreKeys";
+import { RAW_VALUES, makePayloadBuilder } from "../../shared/utils/buildPayload";
 import { applyFieldLists } from "../../shared/utils/fieldLists";
 
 export const columnColumnEndPlateConfig = {
@@ -82,37 +72,6 @@ export const columnColumnEndPlateConfig = {
       return { isValid: false, message: "Please input all the fields" };
     }
     return { isValid: true };
-  },
-
-  buildSubmissionParams: (inputs, allSelected, lists) => {
-
-    return {
-      [KEY_SECSIZE]: inputs.supported_designation,
-      [KEY_SEC_MATERIAL]: inputs.supporting_material,
-      [KEY_DP_BOLT_HOLE_TYPE]: inputs.bolt_hole_type,
-      [KEY_D]: allSelected.bolt_diameter ? lists.boltDiameterList : inputs.bolt_diameter,
-      [KEY_GRD]: allSelected.bolt_grade ? lists.propertyClassList : inputs.bolt_grade,
-      [KEY_DP_BOLT_SLIP_FACTOR]: inputs.bolt_slip_factor,
-      [KEY_DP_BOLT_TYPE]: inputs.bolt_tension_type,
-      [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
-      [KEY_CONN]: inputs.connectivity,
-      [KEY_PLATETHK]: allSelected.plate_thickness 
-        ? lists.thicknessList : inputs.plate_thickness,
-      [KEY_CONNECTOR_MATERIAL]: inputs.connector_material,
-      [KEY_DP_DESIGN_METHOD]: inputs.design_method,
-      [KEY_DP_DETAILING_CORROSIVE_INFLUENCES]: inputs.detailing_corr_status,
-      [KEY_DP_DETAILING_EDGE_TYPE]: inputs.detailing_edge_type,
-      [KEY_DP_DETAILING_GAP]: inputs.detailing_gap,
-      [KEY_AXIAL]: inputs.load_axial || "0",
-      [KEY_MOMENT]: inputs.load_moment || "",
-      [KEY_SHEAR]: inputs.load_shear || "",
-      [KEY_MATERIAL]: inputs.material,
-      [KEY_SUPTDSEC]: inputs.supported_designation,
-      [KEY_DP_WELD_FAB]: inputs.weld_fab,
-      [KEY_DP_WELD_MATERIAL_G_O]: inputs.weld_material_grade,
-      [KEY_WELD_TYPE]: inputs.weld_type,
-      [KEY_MODULE]: KEY_DISP_COLUMNENDPLATE,
-    };
   },
 
   inputSections: [
@@ -196,5 +155,20 @@ export const columnColumnEndPlateConfig = {
     }
   ]
 };
+
+columnColumnEndPlateConfig.buildSubmissionParams = makePayloadBuilder(columnColumnEndPlateConfig, {
+  ...RAW_VALUES,
+  skip: ["supported_material", "detailing_packing_plate", "design_for"],
+  hook: (params, { inputs }) => ({
+    ...params,
+    [KEY_SECSIZE]: inputs.supported_designation,
+    [KEY_SUPTDSEC]: inputs.supported_designation,
+    [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
+    [KEY_AXIAL]: inputs.load_axial || "0",
+    [KEY_MOMENT]: inputs.load_moment || "",
+    [KEY_SHEAR]: inputs.load_shear || "",
+    [KEY_MODULE]: KEY_DISP_COLUMNENDPLATE,
+  }),
+});
 
 applyFieldLists(columnColumnEndPlateConfig);

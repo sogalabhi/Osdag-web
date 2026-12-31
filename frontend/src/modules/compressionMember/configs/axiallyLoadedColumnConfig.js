@@ -17,7 +17,6 @@ import {
   KEY_ALLOW_UR,
   KEY_AXIAL,
   KEY_DISP_COMPRESSION_COLUMN,
-  KEY_DP_DESIGN_METHOD,
   KEY_EFFECTIVE_AREA_PARA,
   KEY_END1,
   KEY_END1_Y,
@@ -29,7 +28,8 @@ import {
   KEY_SECSIZE,
   KEY_SEC_PROFILE,
 } from "../../../constants/generated/coreKeys";
-import { prefText } from "../../shared/utils/prefValue";
+import { makePayloadBuilder } from "../../shared/utils/buildPayload";
+import { COLUMN_OPTIMIZATION_DEFAULTS } from "../../shared/config/prefOptions";
 import { applyFieldLists } from "../../shared/utils/fieldLists";
 export const axiallyLoadedColumnConfig = {
   defaultProjectName: "Axially Loaded Column",
@@ -120,66 +120,6 @@ export const axiallyLoadedColumnConfig = {
 
   getEndConditionImageYY: (end1, end2) => {
     return axiallyLoadedColumnConfig.getEndConditionImageZZ(end1, end2);
-  },
-
-  buildSubmissionParams: (inputs, allSelected, lists) => {
-    const {
-      beamList = [],
-      columnList = [],
-      rhsList = [],
-      shsList = [],
-      angleList = [],
-      channelList = [],
-    } = lists || {};
-
-    const getSectionDesignations = () => {
-      const profile = inputs.section_profile;
-      const uiSelection = inputs.section_designation;
-
-      const makeArray = (value) => {
-        if (!value) return [];
-        return Array.isArray(value) ? value : [value];
-      };
-
-      let baseList = [];
-      if (profile === "Beams and Columns") {
-        baseList = [...beamList, ...columnList];
-      } else if (profile === "RHS and SHS") {
-        baseList = [...rhsList, ...shsList];
-      } else if (profile === "CHS") {
-        baseList = [];
-      } else if (profile === "Angles" || profile === "Back to Back Angles") {
-        baseList = angleList || [];
-      } else if (profile === "Channels" || profile === "Back to Back Channels") {
-        baseList = channelList || [];
-      }
-
-      if (allSelected?.section_designation) {
-        return baseList;
-      }
-
-      const selected = makeArray(uiSelection).filter((x) => x && x !== "All");
-      // Desktop default is effectively "All" until the user customizes.
-      return selected.length > 0 ? selected : baseList;
-    };
-
-    return {
-      [KEY_MODULE]: KEY_DISP_COMPRESSION_COLUMN,
-      [KEY_SEC_PROFILE]: String(inputs.section_profile),
-      [KEY_SECSIZE]: getSectionDesignations(),
-      [KEY_MATERIAL]: String(inputs.material),
-      [KEY_ACTUAL_LEN_ZZ]: String(inputs.actual_length_zz),
-      [KEY_ACTUAL_LEN_YY]: String(inputs.actual_length_yy),
-      [KEY_END1]: String(inputs.end_condition_1),
-      [KEY_END2]: String(inputs.end_condition_2),
-      [KEY_END1_Y]: String(inputs.end_condition_1_y),
-      [KEY_END2_Y]: String(inputs.end_condition_2_y),
-      [KEY_AXIAL]: String(inputs.axial_load),
-      [KEY_DP_DESIGN_METHOD]: prefText(inputs.design_method),
-      [KEY_ALLOW_UR]: prefText(inputs.allow_ur),
-      [KEY_EFFECTIVE_AREA_PARA]: prefText(inputs.effective_area_parameter),
-      [KEY_OPTIMIZATION_PARA]: String(inputs.optimum_para || "Utilization Ratio"),
-    };
   },
 
   validateInputs: (inputs, extraState, _lists, selectionStates) => {
@@ -365,6 +305,40 @@ export const axiallyLoadedColumnConfig = {
     },
   ],
 };
+
+// The request carries the designations picked, or the whole list of the profile when there are none.
+const columnSections = (all, fullList, picked, { inputs }) => {
+  // The request has never carried the CHS list itself.
+  const whole = inputs.section_profile === "CHS" ? [] : fullList;
+  if (all) return whole;
+  const chosen = (Array.isArray(picked) ? picked : [picked]).filter((item) => item && item !== "All");
+  return chosen.length ? chosen : whole;
+};
+
+axiallyLoadedColumnConfig.buildSubmissionParams = makePayloadBuilder(axiallyLoadedColumnConfig, {
+  lists: columnSections,
+  prefFields: Object.keys(COLUMN_OPTIMIZATION_DEFAULTS),
+  skip: [
+    "bolt_tension_type",
+    "bolt_hole_type",
+    "bolt_slip_factor",
+    "weld_fab",
+    "weld_material_grade",
+    "detailing_edge_type",
+    "detailing_gap",
+    "detailing_corr_status",
+    "detailing_packing_plate",
+    "design_for",
+    "connector_material",
+    "supported_material",
+    "supporting_material",
+  ],
+  hook: (params, { inputs }) => ({
+    ...params,
+    [KEY_OPTIMIZATION_PARA]: String(inputs.optimum_para || "Utilization Ratio"),
+    [KEY_MODULE]: KEY_DISP_COMPRESSION_COLUMN,
+  }),
+});
 
 applyFieldLists(axiallyLoadedColumnConfig);
 

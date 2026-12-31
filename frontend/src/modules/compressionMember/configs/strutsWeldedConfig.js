@@ -18,9 +18,6 @@ import {
   KEY_Buckling_In_plane,
   KEY_Buckling_Out_plane,
   KEY_DISP_STRUT_WELDED_END_GUSSET,
-  KEY_DP_DESIGN_METHOD,
-  KEY_DP_WELD_FAB,
-  KEY_DP_WELD_MATERIAL_G_O,
   KEY_EFFECTIVE_AREA_PARA,
   KEY_END1,
   KEY_END2,
@@ -34,6 +31,9 @@ import {
   KEY_SEC_PROFILE,
 } from "../../../constants/generated/coreKeys";
 import { prefText } from "../../shared/utils/prefValue";
+import { asIs, makePayloadBuilder } from "../../shared/utils/buildPayload";
+import { STRUT_OPTIMIZATION_FIELDS } from "../../shared/config/prefOptions";
+import { strutList } from "./strutLists";
 import { applyFieldLists } from "../../shared/utils/fieldLists";
 // A saved gusset thickness is text; a file saved by an older form may hold a list.
 const firstOf = (value) => (Array.isArray(value) ? value[0] : value);
@@ -131,66 +131,6 @@ export const strutsWeldedConfig = {
       return { isValid: false, message: "Please enter valid Length and Axial Force." };
     }
     return { isValid: true };
-  },
-
-  buildSubmissionParams: (inputs, allSelected, lists) => {
-    const normalizeSectionItem = (item) => {
-      if (item == null) return "";
-      if (typeof item === "string") return item.trim();
-      return String(
-        item.designation ?? item.Designation ?? item.value ?? item.Grade ?? item
-      ).trim();
-    };
-    const normalizeSectionList = (list) => {
-      if (!Array.isArray(list)) return [];
-      return list.map(normalizeSectionItem).filter((s) => s !== "");
-    };
-
-    const dynamicSectionList = normalizeSectionList(
-      strutsWeldedConfig.getDynamicSectionList(
-        inputs.section_profile,
-        lists?.angleList,
-        lists?.channelList
-      )
-    );
-
-    const memberDesignation = allSelected?.section_designation
-      ? dynamicSectionList
-      : normalizeSectionList(
-          Array.isArray(inputs.section_designation)
-            ? inputs.section_designation
-            : inputs.section_designation
-              ? [inputs.section_designation]
-              : []
-        );
-
-    return {
-      [KEY_MODULE]: KEY_DISP_STRUT_WELDED_END_GUSSET,
-      [KEY_SEC_PROFILE]: inputs.section_profile,
-      [KEY_SECSIZE]: memberDesignation,
-
-      [KEY_MATERIAL]: inputs.material,
-      [KEY_SEC_MATERIAL]: prefText(inputs.supported_material),
-
-      [KEY_LENGTH]: String(inputs.length),
-      [KEY_AXIAL]: String(inputs.axial_force),
-
-      [KEY_LOCATION]: inputs.location,
-      [KEY_END1]: inputs.end_condition_1,
-      [KEY_END2]: inputs.end_condition_2,
-
-      [KEY_DP_DESIGN_METHOD]: prefText(inputs.design_method),
-      [KEY_DP_WELD_FAB]: prefText(inputs.weld_fab),
-      [KEY_DP_WELD_MATERIAL_G_O]: prefText(inputs.weld_material_grade),
-      // The Optimization tab: what the user did not save the backend fills from the core.
-      [KEY_ALLOW_UR]: prefText(inputs.allow_ur),
-      [KEY_EFFECTIVE_AREA_PARA]: prefText(inputs.effective_area_parameter),
-      [KEY_Buckling_Out_plane]: prefText(inputs.buckling_out_of_plane),
-      [KEY_Buckling_In_plane]: prefText(inputs.buckling_in_plane),
-      [KEY_ALLOW_LOAD]: prefText(inputs.load_type),
-      [KEY_BOLT_Number]: prefText(inputs.bolt_number),
-      [KEY_PLATETHK]: prefText(firstOf(inputs.plate_thickness)),
-    };
   },
 
   getLocationOptions: (profile) => {
@@ -325,5 +265,31 @@ export const strutsWeldedConfig = {
     },
   ]
 };
+
+strutsWeldedConfig.buildSubmissionParams = makePayloadBuilder(strutsWeldedConfig, {
+  plain: asIs,
+  lists: strutList,
+  prefFields: STRUT_OPTIMIZATION_FIELDS,
+  skip: [
+    "bolt_tension_type",
+    "bolt_hole_type",
+    "bolt_slip_factor",
+    "detailing_edge_type",
+    "detailing_gap",
+    "detailing_corr_status",
+    "detailing_packing_plate",
+    "design_for",
+    "connector_material",
+    "supporting_material",
+  ],
+  hook: (params, { inputs }) => ({
+    ...params,
+    [KEY_LENGTH]: String(inputs.length),
+    [KEY_AXIAL]: String(inputs.axial_force),
+    // The Optimization tab's gusset thickness is one value, which a loaded file may hold as a list.
+    [KEY_PLATETHK]: prefText(firstOf(inputs.plate_thickness)),
+    [KEY_MODULE]: KEY_DISP_STRUT_WELDED_END_GUSSET,
+  }),
+});
 
 applyFieldLists(strutsWeldedConfig);

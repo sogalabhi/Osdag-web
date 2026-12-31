@@ -11,26 +11,17 @@ import {
   KEY_CONNECTOR_MATERIAL,
   KEY_D,
   KEY_DISP_FINPLATE,
-  KEY_DP_BOLT_HOLE_TYPE,
-  KEY_DP_BOLT_SLIP_FACTOR,
-  KEY_DP_BOLT_TYPE,
-  KEY_DP_DESIGN_METHOD,
-  KEY_DP_DETAILING_CORROSIVE_INFLUENCES,
-  KEY_DP_DETAILING_EDGE_TYPE,
-  KEY_DP_DETAILING_GAP,
-  KEY_DP_WELD_FAB,
-  KEY_DP_WELD_MATERIAL_G_O,
   KEY_GRD,
   KEY_MATERIAL,
   KEY_MODULE,
   KEY_PLATETHK,
   KEY_SHEAR,
   KEY_SUPTDSEC,
-  KEY_SUPTDSEC_MATERIAL,
   KEY_SUPTNGSEC,
-  KEY_SUPTNGSEC_MATERIAL,
   KEY_TYP,
 } from "../../../../constants/generated/coreKeys";
+import { makePayloadBuilder } from "../../../shared/utils/buildPayload";
+import { SHEAR_BUILDER, isBeamToColumn, withShearSections } from "../../../shared/utils/shearPayload";
 import { applyFieldLists } from "../../../shared/utils/fieldLists";
 export const finPlateConfig = {
   designType: KEY_DISP_FINPLATE,
@@ -99,65 +90,6 @@ export const finPlateConfig = {
     }
 
     return { isValid: true };
-  },
-
-  buildSubmissionParams: (inputs, allSelected, lists) => {
-
-    const connectivity = inputs.connectivity || lists?.connectivityList?.[0];
-
-    if (connectivity === CONN_CFBW || connectivity === CONN_CWBW) {
-      return {
-        [KEY_DP_BOLT_HOLE_TYPE]: inputs.bolt_hole_type,
-        [KEY_D]: allSelected.bolt_diameter ? lists.boltDiameterList : inputs.bolt_diameter,
-        [KEY_GRD]: allSelected.bolt_grade ? lists.propertyClassList : inputs.bolt_grade,
-        [KEY_DP_BOLT_SLIP_FACTOR]: inputs.bolt_slip_factor,
-        [KEY_DP_BOLT_TYPE]: inputs.bolt_tension_type,
-        [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
-        [KEY_CONN]: connectivity,
-        [KEY_CONNECTOR_MATERIAL]: inputs.connector_material,
-        [KEY_DP_DESIGN_METHOD]: inputs.design_method,
-        [KEY_DP_DETAILING_CORROSIVE_INFLUENCES]: inputs.detailing_corr_status,
-        [KEY_DP_DETAILING_EDGE_TYPE]: inputs.detailing_edge_type,
-        [KEY_DP_DETAILING_GAP]: inputs.detailing_gap,
-        [KEY_AXIAL]: inputs.load_axial || "0",
-        [KEY_SHEAR]: inputs.load_shear || "",
-        [KEY_MATERIAL]: inputs.material,
-        [KEY_SUPTDSEC]: inputs.beam_section,
-        [KEY_SUPTDSEC_MATERIAL]: inputs.supported_material,
-        [KEY_SUPTNGSEC]: inputs.column_section,
-        [KEY_SUPTNGSEC_MATERIAL]: inputs.supporting_material,
-        [KEY_MODULE]: KEY_DISP_FINPLATE,
-        [KEY_DP_WELD_FAB]: inputs.weld_fab,
-        [KEY_DP_WELD_MATERIAL_G_O]: inputs.weld_material_grade,
-        [KEY_PLATETHK]: allSelected.plate_thickness ? lists.thicknessList : inputs.plate_thickness,
-      };
-    } else {
-      return {
-        [KEY_DP_BOLT_HOLE_TYPE]: inputs.bolt_hole_type,
-        [KEY_D]: allSelected.bolt_diameter ? lists.boltDiameterList : inputs.bolt_diameter,
-        [KEY_GRD]: allSelected.bolt_grade ? lists.propertyClassList : inputs.bolt_grade,
-        [KEY_DP_BOLT_SLIP_FACTOR]: inputs.bolt_slip_factor,
-        [KEY_DP_BOLT_TYPE]: inputs.bolt_tension_type,
-        [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
-        [KEY_CONN]: connectivity,
-        [KEY_CONNECTOR_MATERIAL]: inputs.connector_material,
-        [KEY_DP_DESIGN_METHOD]: inputs.design_method,
-        [KEY_DP_DETAILING_CORROSIVE_INFLUENCES]: inputs.detailing_corr_status,
-        [KEY_DP_DETAILING_EDGE_TYPE]: inputs.detailing_edge_type,
-        [KEY_DP_DETAILING_GAP]: inputs.detailing_gap,
-        [KEY_AXIAL]: inputs.load_axial || "0",
-        [KEY_SHEAR]: inputs.load_shear || "",
-        [KEY_MATERIAL]: inputs.material,
-        [KEY_SUPTDSEC]: inputs.secondary_beam,
-        [KEY_SUPTDSEC_MATERIAL]: inputs.supported_material,
-        [KEY_SUPTNGSEC]: inputs.primary_beam,
-        [KEY_SUPTNGSEC_MATERIAL]: inputs.supporting_material,
-        [KEY_MODULE]: KEY_DISP_FINPLATE,
-        [KEY_DP_WELD_FAB]: inputs.weld_fab,
-        [KEY_DP_WELD_MATERIAL_G_O]: inputs.weld_material_grade,
-        [KEY_PLATETHK]: allSelected.plate_thickness ? lists.thicknessList : inputs.plate_thickness,
-      };
-    }
   },
 
   inputSections: [
@@ -264,5 +196,21 @@ export const finPlateConfig = {
     }
   ]
 };
+
+finPlateConfig.buildSubmissionParams = makePayloadBuilder(finPlateConfig, {
+  ...SHEAR_BUILDER,
+  hook: (params, { inputs, lists }) => {
+    // The first choice of the list is what the connectivity dropdown shows before one is picked.
+    const connectivity = inputs.connectivity || lists?.connectivityList?.[0];
+    return {
+      ...withShearSections(params, inputs, !isBeamToColumn(connectivity)),
+      [KEY_CONN]: connectivity,
+      [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
+      [KEY_AXIAL]: inputs.load_axial || "0",
+      [KEY_SHEAR]: inputs.load_shear || "",
+      [KEY_MODULE]: KEY_DISP_FINPLATE,
+    };
+  },
+});
 
 applyFieldLists(finPlateConfig);

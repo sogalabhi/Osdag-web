@@ -2,17 +2,7 @@ import { validateRequiredFields } from '../utils/validation';
 import { MATERIAL_CORE_KEYS, PREF_CORE_KEYS } from './prefCoreKeys';
 import {
   KEY_AXIAL,
-  KEY_CONNECTOR_MATERIAL,
   KEY_D,
-  KEY_DP_BOLT_HOLE_TYPE,
-  KEY_DP_BOLT_SLIP_FACTOR,
-  KEY_DP_BOLT_TYPE,
-  KEY_DP_DESIGN_METHOD,
-  KEY_DP_DETAILING_CORROSIVE_INFLUENCES,
-  KEY_DP_DETAILING_EDGE_TYPE,
-  KEY_DP_DETAILING_GAP,
-  KEY_DP_WELD_FAB,
-  KEY_DP_WELD_MATERIAL_G_O,
   KEY_FLANGEPLATE_PREFERENCES,
   KEY_FLANGEPLATE_THICKNESS,
   KEY_GRD,
@@ -26,8 +16,12 @@ import {
   KEY_WEBPLATE_THICKNESS,
   KEY_WELD_TYPE,
 } from "../../../constants/generated/coreKeys";
-import { prefText } from "../utils/prefValue";
+import { asIs, makePayloadBuilder, rawListValue } from "../utils/buildPayload";
 import { applyFieldLists } from "../utils/fieldLists";
+
+// The member's material row is one of these two; the module sends nothing for the other.
+const otherMaterial = (memberMaterialField) =>
+  memberMaterialField === "supported_material" ? "supporting_material" : "supported_material";
 
 // Shared shape for coverPlateBolted / columnColumnCoverPlateBolted, which were
 // identical except for ~8 values (session/designType strings, cadOptions'
@@ -84,34 +78,6 @@ export function makeCoverPlateBoltedConfig({
       // member's material, Member.Material; the Connector tab (connector_material) is Connector.Material.
       [memberMaterialField]: KEY_SEC_MATERIAL,
     },
-
-    buildSubmissionParams: (inputs, allSelected, lists) => ({
-      [KEY_DP_BOLT_HOLE_TYPE]: prefText(inputs.bolt_hole_type),
-      [KEY_D]: allSelected.bolt_diameter ? lists.boltDiameterList : inputs.bolt_diameter,
-      [KEY_GRD]: allSelected.bolt_grade ? lists.propertyClassList : inputs.bolt_grade,
-      [KEY_DP_BOLT_SLIP_FACTOR]: prefText(inputs.bolt_slip_factor),
-      [KEY_DP_BOLT_TYPE]: prefText(inputs.bolt_tension_type),
-      [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
-      [KEY_FLANGEPLATE_PREFERENCES]: inputs.flange_plate_preferences,
-      [KEY_FLANGEPLATE_THICKNESS]: allSelected.flange_plate_thickness
-        ? lists.thicknessList
-        : inputs.flange_plate_thickness,
-      [KEY_CONNECTOR_MATERIAL]: prefText(inputs.connector_material),
-      [KEY_WEBPLATE_THICKNESS]: allSelected.web_plate_thickness
-        ? lists.thicknessList
-        : inputs.web_plate_thickness,
-      [KEY_DP_DESIGN_METHOD]: prefText(inputs.design_method),
-      [KEY_DP_DETAILING_CORROSIVE_INFLUENCES]: prefText(inputs.detailing_corr_status),
-      [KEY_DP_DETAILING_EDGE_TYPE]: prefText(inputs.detailing_edge_type),
-      [KEY_DP_DETAILING_GAP]: prefText(inputs.detailing_gap),
-      [KEY_AXIAL]: inputs.load_axial || "0",
-      [KEY_MOMENT]: inputs.load_moment || "",
-      [KEY_SHEAR]: inputs.load_shear || "",
-      [KEY_MATERIAL]: inputs.material,
-      [KEY_SECSIZE]: inputs.member_designation,
-      [KEY_SEC_MATERIAL]: prefText(inputs[memberMaterialField]),
-      [KEY_MODULE]: designType,
-    }),
 
     inputSections: [
       {
@@ -208,6 +174,20 @@ export function makeCoverPlateBoltedConfig({
     ],
   };
 
+  config.buildSubmissionParams = makePayloadBuilder(config, {
+    plain: asIs,
+    lists: rawListValue,
+    skip: [otherMaterial(memberMaterialField), "weld_fab", "weld_material_grade", "detailing_packing_plate", "design_for"],
+    hook: (params, { inputs }) => ({
+      ...params,
+      [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
+      [KEY_AXIAL]: inputs.load_axial || "0",
+      [KEY_MOMENT]: inputs.load_moment || "",
+      [KEY_SHEAR]: inputs.load_shear || "",
+      [KEY_MODULE]: designType,
+    }),
+  });
+
   config.validateInputs = (inputs, extraState, _lists, selectionStates) => {
     const requiredCheck = validateRequiredFields(config.inputSections, inputs, extraState, selectionStates);
     if (!requiredCheck.isValid) return requiredCheck;
@@ -281,30 +261,6 @@ export function makeCoverPlateWeldedConfig({
       material: KEY_MATERIAL,
       [memberMaterialField]: KEY_SEC_MATERIAL,
     },
-
-    buildSubmissionParams: (inputs, allSelected, lists) => ({
-      [KEY_FLANGEPLATE_PREFERENCES]: inputs.flange_plate_preferences,
-      [KEY_FLANGEPLATE_THICKNESS]: allSelected.flange_plate_thickness
-        ? lists.thicknessList : inputs.flange_plate_thickness,
-      [KEY_CONNECTOR_MATERIAL]: prefText(inputs.connector_material),
-      [KEY_WEBPLATE_THICKNESS]: allSelected.web_plate_thickness
-        ? lists.thicknessList : inputs.web_plate_thickness,
-      [KEY_DP_DESIGN_METHOD]: prefText(inputs.design_method),
-      // The core's Detailing tab of the welded cover plates is the gap alone.
-      [KEY_DP_DETAILING_GAP]: prefText(inputs.detailing_gap),
-      [KEY_AXIAL]: inputs.load_axial || "0",
-      [KEY_MOMENT]: inputs.load_moment || "0",
-      [KEY_SHEAR]: inputs.load_shear || "0",
-      [KEY_MATERIAL]: inputs.material,
-      [KEY_SECSIZE]: inputs.member_designation,
-      [KEY_SEC_MATERIAL]: prefText(inputs[memberMaterialField]),
-      [KEY_MODULE]: designType,
-      [KEY_DP_WELD_FAB]: prefText(inputs.weld_fab),
-      [KEY_DP_WELD_MATERIAL_G_O]: prefText(inputs.weld_material_grade),
-      [KEY_WELD_TYPE]: inputs.weld_type,
-      "out_titles_status": [1, 1, 1, 1, 0],
-      ...extraSubmissionParams,
-    }),
 
     inputSections: [
       {
@@ -383,6 +339,31 @@ export function makeCoverPlateWeldedConfig({
       }
     ],
   };
+
+  config.buildSubmissionParams = makePayloadBuilder(config, {
+    plain: asIs,
+    lists: rawListValue,
+    // The core's Detailing tab of the welded cover plates is the gap alone.
+    skip: [
+      otherMaterial(memberMaterialField),
+      "bolt_tension_type",
+      "bolt_hole_type",
+      "bolt_slip_factor",
+      "detailing_edge_type",
+      "detailing_corr_status",
+      "detailing_packing_plate",
+      "design_for",
+    ],
+    hook: (params, { inputs }) => ({
+      ...params,
+      [KEY_AXIAL]: inputs.load_axial || "0",
+      [KEY_MOMENT]: inputs.load_moment || "0",
+      [KEY_SHEAR]: inputs.load_shear || "0",
+      [KEY_MODULE]: designType,
+      "out_titles_status": [1, 1, 1, 1, 0],
+      ...extraSubmissionParams,
+    }),
+  });
 
   config.validateInputs = (inputs, extraState, _lists, selectionStates) => {
     const requiredCheck = validateRequiredFields(config.inputSections, inputs, extraState, selectionStates);

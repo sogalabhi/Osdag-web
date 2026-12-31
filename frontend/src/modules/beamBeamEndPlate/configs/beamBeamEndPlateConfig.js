@@ -5,32 +5,28 @@ import { endPlateTypeImage } from '../../shared/config/connectionImages';
 import {
   KEY_AXIAL,
   KEY_CONN,
-  KEY_CONNECTOR_MATERIAL,
   KEY_D,
   KEY_DISP_BB_EP_SPLICE,
   KEY_DISP_CONN,
-  KEY_DP_BOLT_HOLE_TYPE,
-  KEY_DP_BOLT_SLIP_FACTOR,
-  KEY_DP_BOLT_TYPE,
-  KEY_DP_DESIGN_METHOD,
-  KEY_DP_DETAILING_CORROSIVE_INFLUENCES,
-  KEY_DP_DETAILING_EDGE_TYPE,
-  KEY_DP_DETAILING_GAP,
-  KEY_DP_WELD_FAB,
-  KEY_DP_WELD_MATERIAL_G_O,
   KEY_ENDPLATE_TYPE,
   KEY_GRD,
-  KEY_MATERIAL,
   KEY_MODULE,
   KEY_MOMENT,
   KEY_PLATETHK,
   KEY_SHEAR,
   KEY_SUPTDSEC,
-  KEY_SUPTDSEC_MATERIAL,
   KEY_TYP,
   KEY_WELD_TYPE,
 } from "../../../constants/generated/coreKeys";
+import { RAW_VALUES, makePayloadBuilder } from "../../shared/utils/buildPayload";
 import { applyFieldLists } from "../../shared/utils/fieldLists";
+// An end plate type outside this list goes out as the first one.
+const END_PLATE_TYPES = [
+  "Flushed - Reversible Moment",
+  "Extended One Way - Irreversible Moment",
+  "Extended Both Ways - Reversible Moment",
+];
+
 export const beamBeamEndPlateConfig = {
   defaultProjectName: "Beam Beam End Plate Connection",
   designType: KEY_DISP_BB_EP_SPLICE,
@@ -87,43 +83,6 @@ export const beamBeamEndPlateConfig = {
     return { isValid: true };
   },
 
-  buildSubmissionParams: (inputs, allSelected, lists) => {
-    const conn_map = {
-      "Flushed - Reversible Moment": "Flushed - Reversible Moment",
-      "Extended One Way - Irreversible Moment": "Extended One Way - Irreversible Moment",
-      "Extended Both Ways - Reversible Moment": "Extended Both Ways - Reversible Moment",
-    };
-
-    return {
-      [KEY_DP_BOLT_HOLE_TYPE]: inputs.bolt_hole_type,
-      [KEY_D]: allSelected.bolt_diameter ? lists.boltDiameterList : inputs.bolt_diameter,
-      [KEY_GRD]: allSelected.bolt_grade ? lists.propertyClassList : inputs.bolt_grade,
-      [KEY_DP_BOLT_SLIP_FACTOR]: inputs.bolt_slip_factor,
-      [KEY_DP_BOLT_TYPE]: inputs.bolt_tension_type,
-      [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
-      "Connectivity *": inputs.connectivity,
-      [KEY_CONN]: inputs.connectivity,
-      [KEY_ENDPLATE_TYPE]: conn_map[inputs.endPlateType] || "Flushed - Reversible Moment",
-      [KEY_PLATETHK]: allSelected.plate_thickness 
-        ? lists.thicknessList : inputs.plate_thickness,
-      [KEY_CONNECTOR_MATERIAL]: inputs.connector_material,
-      [KEY_DP_DESIGN_METHOD]: inputs.design_method,
-      [KEY_DP_DETAILING_CORROSIVE_INFLUENCES]: inputs.detailing_corr_status,
-      [KEY_DP_DETAILING_EDGE_TYPE]: inputs.detailing_edge_type,
-      [KEY_DP_DETAILING_GAP]: inputs.detailing_gap,
-      [KEY_AXIAL]: inputs.load_axial || "0",
-      [KEY_MOMENT]: inputs.load_moment || "",
-      [KEY_SHEAR]: inputs.load_shear || "",
-      [KEY_MATERIAL]: inputs.material,
-      [KEY_SUPTDSEC]: inputs.supported_designation,
-      [KEY_SUPTDSEC_MATERIAL]: inputs.supported_material,
-      [KEY_DP_WELD_FAB]: inputs.weld_fab,
-      [KEY_DP_WELD_MATERIAL_G_O]: inputs.weld_material_grade,
-      [KEY_WELD_TYPE]: inputs.weld_type,
-    [KEY_MODULE]: KEY_DISP_BB_EP_SPLICE,
-    };
-  },
-
   inputSections: [
     {
       title: "Connecting Members",
@@ -143,11 +102,7 @@ export const beamBeamEndPlateConfig = {
           label: "End Plate Type",
           type: "endPlateSelect",
           imageSource: endPlateTypeImage,
-          options: [
-            "Flushed - Reversible Moment",
-            "Extended One Way - Irreversible Moment",
-            "Extended Both Ways - Reversible Moment",
-          ]
+          options: END_PLATE_TYPES
         },
         {
           key: "supported_designation",
@@ -230,5 +185,21 @@ export const beamBeamEndPlateConfig = {
     }
   ]
 };
+
+beamBeamEndPlateConfig.buildSubmissionParams = makePayloadBuilder(beamBeamEndPlateConfig, {
+  ...RAW_VALUES,
+  skip: ["supporting_material", "detailing_packing_plate", "design_for"],
+  hook: (params, { inputs }) => ({
+    ...params,
+    [KEY_DISP_CONN]: inputs.connectivity,
+    [KEY_CONN]: inputs.connectivity,
+    [KEY_ENDPLATE_TYPE]: END_PLATE_TYPES.includes(inputs.endPlateType) ? inputs.endPlateType : END_PLATE_TYPES[0],
+    [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
+    [KEY_AXIAL]: inputs.load_axial || "0",
+    [KEY_MOMENT]: inputs.load_moment || "",
+    [KEY_SHEAR]: inputs.load_shear || "",
+    [KEY_MODULE]: KEY_DISP_BB_EP_SPLICE,
+  }),
+});
 
 applyFieldLists(beamBeamEndPlateConfig);
