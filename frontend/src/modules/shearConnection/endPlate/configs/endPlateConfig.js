@@ -20,7 +20,7 @@ import {
   KEY_TYP,
 } from "../../../../constants/generated/coreKeys";
 import { makePayloadBuilder } from "../../../shared/utils/buildPayload";
-import { SHEAR_BUILDER, withShearSections } from "../../../shared/utils/shearPayload";
+import { SHEAR_BUILDER, shearSections } from "../../../shared/utils/shearPayload";
 import { applyFieldLists } from "../../../shared/utils/fieldLists";
 export const endPlateConfig = {
   designType: KEY_DISP_HEADERPLATE,
@@ -52,7 +52,7 @@ export const endPlateConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     connectivity: KEY_CONN,
@@ -71,7 +71,7 @@ export const endPlateConfig = {
     // The dock material is Material; connector_material is the Connector tab of Additional Inputs.
     material: KEY_MATERIAL,
     connector_material: KEY_CONNECTOR_MATERIAL,
-  },
+  }),
 
   validateInputs: (inputs, extraState, _lists, selectionStates) => {
     const requiredCheck = validateRequiredFields(endPlateConfig.inputSections, inputs, extraState, selectionStates);
@@ -135,16 +135,16 @@ export const endPlateConfig = {
   ],
 };
 
-endPlateConfig.buildSubmissionParams = makePayloadBuilder(endPlateConfig, {
+endPlateConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_HEADERPLATE, {
   ...SHEAR_BUILDER,
   hook: (params, { inputs }) => ({
-    ...withShearSections(params, inputs, inputs.connectivity === "Beam-Beam"),
+    ...params,
+    ...shearSections(inputs, inputs.connectivity === "Beam-Beam"),
     [KEY_AXIAL]: inputs.load_axial || "0",
     [KEY_SHEAR]: inputs.load_shear || "",
     // The core takes the plate thicknesses as text.
     [KEY_PLATETHK]: Array.isArray(params[KEY_PLATETHK]) ? params[KEY_PLATETHK].map((value) => `${value}`) : [],
-    [KEY_MODULE]: KEY_DISP_HEADERPLATE,
   }),
-});
+})(endPlateConfig);
 
 applyFieldLists(endPlateConfig);

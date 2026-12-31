@@ -41,7 +41,7 @@ export const weldedToEndConfig = {
 
     // Every form field and the core key(s) it feeds; null for a field that feeds none.
     // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-    coreKeys: {
+    coreKeys: /** @type {const} */ ({
       ...PREF_CORE_KEYS,
       ...MATERIAL_CORE_KEYS,
       module: KEY_MODULE,
@@ -60,7 +60,7 @@ export const weldedToEndConfig = {
       // member_designation is a leftover default and profile_image is only a picture.
       member_designation: null,
       profile_image: null,
-    },
+    }),
 
     // Helper function to get section image based on profile
     getSectionImage: (profile) => {
@@ -204,12 +204,11 @@ export const weldedToEndConfig = {
 }; 
 
 // The request always carries the whole list of the profile, whatever the selection holds.
-weldedToEndConfig.buildSubmissionParams = makePayloadBuilder(weldedToEndConfig, {
+weldedToEndConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_TENSION_WELDED, {
   hook: (params, { inputs, lists }) => ({
     ...params,
     [KEY_SECSIZE]: weldedToEndConfig.getDynamicSectionList(inputs.section_profile, lists.angleList, lists.channelList),
-    [KEY_MODULE]: KEY_DISP_TENSION_WELDED,
   }),
-});
+})(weldedToEndConfig);
 
 applyFieldLists(weldedToEndConfig);

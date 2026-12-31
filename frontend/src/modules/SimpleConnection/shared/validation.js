@@ -6,11 +6,8 @@
 /**
  * Validates simple connection inputs
  * @param {Object} inputs - Input values object
- * @param {Object} extraState - Extra state (optional, not used)
- * @param {Object} lists - Lists object (optional, not used)
- * @param {Object} selectionStates - Selection states (optional, not used)
- * @param {Object} options - Validation options (if called with options object directly)
- * @param {string} options.moduleType - 'bolted' or 'welded'
+ * @param {Object} [extraStateOrOptions] - `{ moduleType: 'bolted' | 'welded' }`, or the module's extra state
+ * @param {Object} [lists] - the module data lists, which may name the `moduleType` instead
  * @returns {Object} Validation result with isValid, errors, and message
  */
 export function validateSimpleConnectionInputs(inputs, extraStateOrOptions, lists) {

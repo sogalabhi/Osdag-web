@@ -20,7 +20,7 @@ import {
   KEY_TYP,
 } from "../../../../constants/generated/coreKeys";
 import { makePayloadBuilder } from "../../../shared/utils/buildPayload";
-import { SHEAR_BUILDER, withShearSections } from "../../../shared/utils/shearPayload";
+import { SHEAR_BUILDER, shearSections } from "../../../shared/utils/shearPayload";
 import { applyFieldLists } from "../../../shared/utils/fieldLists";
 export const cleatAngleConfig = {
   designType: KEY_DISP_CLEATANGLE,
@@ -47,7 +47,7 @@ export const cleatAngleConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     connectivity: KEY_CONN,
@@ -66,7 +66,7 @@ export const cleatAngleConfig = {
     // The dock material is Material; connector_material is the Connector tab of Additional Inputs.
     material: KEY_MATERIAL,
     connector_material: KEY_CONNECTOR_MATERIAL,
-  },
+  }),
 
   validateInputs: (inputs, extraState, lists, selectionStates) => {
     const requiredCheck = validateRequiredFields(cleatAngleConfig.inputSections, inputs, extraState, selectionStates);
@@ -199,19 +199,19 @@ export const cleatAngleConfig = {
   ]
 };
 
-cleatAngleConfig.buildSubmissionParams = makePayloadBuilder(cleatAngleConfig, {
+cleatAngleConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_CLEATANGLE, {
   ...SHEAR_BUILDER,
   hook: (params, { inputs, lists }) => {
     // The first choice of the list is what the connectivity dropdown shows before one is picked.
     const connectivity = inputs.connectivity || lists?.connectivityList?.[0];
     return {
-      ...withShearSections(params, inputs, connectivity === "Beam-Beam"),
+      ...params,
+      ...shearSections(inputs, connectivity === "Beam-Beam"),
       [KEY_CONN]: connectivity,
       [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
       [KEY_SHEAR]: inputs.load_shear || "",
-      [KEY_MODULE]: KEY_DISP_CLEATANGLE,
     };
   },
-});
+})(cleatAngleConfig);
 
 applyFieldLists(cleatAngleConfig);

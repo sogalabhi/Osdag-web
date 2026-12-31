@@ -55,7 +55,7 @@ export const simplySupportedBeamConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     module: KEY_MODULE,
@@ -77,7 +77,7 @@ export const simplySupportedBeamConfig = {
     beam_support_type: KEY_DESIGN_TYPE_FLEXURE,
     torsional_restraint: KEY_TORSIONAL_RES,
     warping_restraint: KEY_WARPING_RES,
-  },
+  }),
 
   // Helper function to get section image
   getSectionImage: (profile) => {
@@ -235,7 +235,7 @@ const beamSections = (all, fullList, picked) => {
   return Array.isArray(picked) ? picked : [picked || ""];
 };
 
-simplySupportedBeamConfig.buildSubmissionParams = makePayloadBuilder(simplySupportedBeamConfig, {
+simplySupportedBeamConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_FLEXURE, {
   lists: beamSections,
   prefFields: Object.keys(FLEXURE_OPTIMIZATION_DEFAULTS),
   skip: [
@@ -255,8 +255,7 @@ simplySupportedBeamConfig.buildSubmissionParams = makePayloadBuilder(simplySuppo
   hook: (params) => ({
     ...params,
     [KEY_SUPPORT]: "Simply Supported", // Fixed value for simply supported beams
-    [KEY_MODULE]: KEY_DISP_FLEXURE,
   }),
-});
+})(simplySupportedBeamConfig);
 
 applyFieldLists(simplySupportedBeamConfig);

@@ -19,7 +19,10 @@ of value each takes (``text``, ``present``, ``int``, ``float``, ``yesNo``, or a 
 
 frontend/src/constants/generated/inputSchemas.d.ts declares the types of that file for editors and
 JSDoc: ``FieldKind``, ``ModuleId``, one literal type per module (``InputSchemas``) and helpers such as
-``RequiredKeys<M>``. The frontend has no TypeScript; nothing imports it at run time.
+``RequiredKeys<M>``. It also declares, per module, the keys of the main form and the Additional
+Inputs keys the backend fills when a request lacks them (``design_dictionary.pref_keys``).
+``npm run typecheck`` checks every module's request builder against these; nothing imports the file at
+run time.
 
 Run from the repository root:
 
@@ -175,10 +178,33 @@ def collect_input_schemas():
     return schemas
 
 
+def collect_module_keys(module_ids):
+    """
+    Per module id: the keys of the main form (the core's Input Dock keys and ``MAIN_FORM_KEYS``) and the
+    Additional Inputs keys the backend fills (``pref_keys``).
+    """
+    sys.path.insert(0, str(ROOT / "backend"))
+    from apps.core import design_dictionary
+
+    core_modules = set(design_dictionary.module_ids())
+    return {
+        module_id: {
+            "dock": sorted(
+                {*design_dictionary.pref_tables(module_id)["dock_keys"], *design_dictionary.MAIN_FORM_KEYS.get(module_id, ())}
+            ),
+            "filled": sorted(design_dictionary.pref_keys(module_id)),
+        }
+        if module_id in core_modules
+        else {"dock": [], "filled": []}
+        for module_id in module_ids
+    }
+
+
 SCHEMAS_TYPES_HEADER = """\
 // Generated from the design request models (backend/apps/core/schemas/base.py `DesignInput`) by
 // scripts/gen_core_keys.py. Types of inputSchemas.js: the kinds of value, the module ids, and for
-// every module the literal keys it requires and may take, each with its kind.
+// every module the literal keys it requires and may take, each with its kind. Also the keys of the
+// main form and those the backend fills (design_dictionary.py).
 // Do not edit by hand; run `python scripts/gen_core_keys.py` to regenerate.
 """
 
@@ -199,7 +225,11 @@ def _ts_keys(keys, indent):
     return "{\n" + "\n".join(lines) + f"\n{pad}}}"
 
 
-def render_schema_types(schemas):
+def _ts_union(values):
+    return " | ".join(json.dumps(value, ensure_ascii=False) for value in values) or "never"
+
+
+def render_schema_types(schemas, module_keys):
     kinds = field_kinds()
     unknown = sorted({kind for schema in schemas.values() for part in ("required", "optional") for kind in schema[part].values()} - set(kinds))
     if unknown:
@@ -222,6 +252,21 @@ def render_schema_types(schemas):
         lines.append(f"    readonly optional: {_ts_keys(schema['optional'], 4)};")
         lines.append("  };")
     lines.append("}")
+    lines += [
+        "",
+        "/**",
+        " * Per module: the keys of the main form (`dock`: the core's Input Dock and `design_dictionary.MAIN_FORM_KEYS`)",
+        " * and the Additional Inputs keys the backend fills when a request lacks them (`filled`,",
+        " * `design_dictionary.pref_keys`).",
+        " */",
+        "export interface CoreModuleKeys {",
+    ]
+    for module_id, keys in module_keys.items():
+        lines.append(f"  readonly {json.dumps(module_id, ensure_ascii=False)}: {{")
+        lines.append(f"    readonly dock: {_ts_union(keys['dock'])};")
+        lines.append(f"    readonly filled: {_ts_union(keys['filled'])};")
+        lines.append("  };")
+    lines.append("}")
     lines += ["", "export declare const INPUT_SCHEMAS: InputSchemas;"]
     lines += [
         "",
@@ -240,6 +285,12 @@ def render_schema_types(schemas):
         "/** The kind of value key `K` takes in module `M`. */",
         "export type KindOf<M extends ModuleId, K extends InputKeys<M>> =",
         '  K extends RequiredKeys<M> ? InputSchemas[M]["required"][K] : K extends OptionalKeys<M> ? InputSchemas[M]["optional"][K] : never;',
+        "",
+        "/** Keys of the main form of module `M`. */",
+        'export type DockKeys<M extends ModuleId> = CoreModuleKeys[M]["dock"];',
+        "",
+        "/** Keys the backend fills when the request of module `M` lacks them. */",
+        'export type FilledKeys<M extends ModuleId> = CoreModuleKeys[M]["filled"];',
     ]
     return "\n".join(lines) + "\n"
 
@@ -275,7 +326,8 @@ def main():
     schemas = collect_input_schemas()
     SCHEMAS_OUTPUT.write_text(render_schemas(schemas), encoding="utf-8", newline="\n")
     print(f"Wrote request schemas of {len(schemas)} modules to {SCHEMAS_OUTPUT.relative_to(ROOT)}")
-    SCHEMAS_TYPES_OUTPUT.write_text(render_schema_types(schemas), encoding="utf-8", newline="\n")
+    types = render_schema_types(schemas, collect_module_keys(list(schemas)))
+    SCHEMAS_TYPES_OUTPUT.write_text(types, encoding="utf-8", newline="\n")
     print(f"Wrote their types to {SCHEMAS_TYPES_OUTPUT.relative_to(ROOT)}")
 
 

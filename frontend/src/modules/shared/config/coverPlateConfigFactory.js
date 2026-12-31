@@ -23,9 +23,20 @@ import { applyFieldLists } from "../utils/fieldLists";
 const otherMaterial = (memberMaterialField) =>
   memberMaterialField === "supported_material" ? "supporting_material" : "supported_material";
 
+/** @typedef {typeof import("../../../constants/generated/coreKeys")} CoreKeys */
+
 // Shared shape for coverPlateBolted / columnColumnCoverPlateBolted, which were
 // identical except for ~8 values (session/designType strings, cadOptions'
 // member label, default loads, and the section-options list key).
+/**
+ * The module ids and the extra params are what `npm run typecheck` checks the request against.
+ *
+ * @param {{
+ *   designType: CoreKeys["KEY_DISP_BEAMCOVERPLATE"] | CoreKeys["KEY_DISP_COLUMNCOVERPLATE"],
+ *   memberMaterialField: "supported_material" | "supporting_material",
+ *   [option: string]: any,
+ * }} options
+ */
 export function makeCoverPlateBoltedConfig({
   defaultProjectName,
   designType,
@@ -58,7 +69,7 @@ export function makeCoverPlateBoltedConfig({
 
     // Every form field and the core key(s) it feeds; null for a field that feeds none.
     // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-    coreKeys: {
+    coreKeys: /** @type {const} */ ({
       ...PREF_CORE_KEYS,
       ...MATERIAL_CORE_KEYS,
       module: KEY_MODULE,
@@ -77,7 +88,7 @@ export function makeCoverPlateBoltedConfig({
       // The dock material is Material. The section tab of Additional Inputs (`memberMaterialField`) is the
       // member's material, Member.Material; the Connector tab (connector_material) is Connector.Material.
       [memberMaterialField]: KEY_SEC_MATERIAL,
-    },
+    }),
 
     inputSections: [
       {
@@ -174,7 +185,7 @@ export function makeCoverPlateBoltedConfig({
     ],
   };
 
-  config.buildSubmissionParams = makePayloadBuilder(config, {
+  config.buildSubmissionParams = makePayloadBuilder(designType, {
     plain: asIs,
     lists: rawListValue,
     skip: [otherMaterial(memberMaterialField), "weld_fab", "weld_material_grade", "detailing_packing_plate", "design_for"],
@@ -184,9 +195,8 @@ export function makeCoverPlateBoltedConfig({
       [KEY_AXIAL]: inputs.load_axial || "0",
       [KEY_MOMENT]: inputs.load_moment || "",
       [KEY_SHEAR]: inputs.load_shear || "",
-      [KEY_MODULE]: designType,
     }),
-  });
+  })(config);
 
   config.validateInputs = (inputs, extraState, _lists, selectionStates) => {
     const requiredCheck = validateRequiredFields(config.inputSections, inputs, extraState, selectionStates);
@@ -211,6 +221,16 @@ export function makeCoverPlateBoltedConfig({
 // params (flangespace/type) that the beam variant doesn't — both preserved
 // exactly via memberMaterialField / extraSubmissionParams rather than unified,
 // since this refactor is a pure dedup, not a behavior fix.
+/**
+ * The module ids and the extra params are what `npm run typecheck` checks the request against.
+ *
+ * @param {{
+ *   designType: CoreKeys["KEY_DISP_BEAMCOVERPLATEWELD"] | CoreKeys["KEY_DISP_COLUMNCOVERPLATEWELD"],
+ *   memberMaterialField: "supported_material" | "supporting_material",
+ *   extraSubmissionParams?: { flangespace?: unknown, type?: unknown },
+ *   [option: string]: any,
+ * }} options
+ */
 export function makeCoverPlateWeldedConfig({
   defaultProjectName,
   designType,
@@ -242,7 +262,7 @@ export function makeCoverPlateWeldedConfig({
 
     // Every form field and the core key(s) it feeds; null for a field that feeds none.
     // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-    coreKeys: {
+    coreKeys: /** @type {const} */ ({
       ...PREF_CORE_KEYS,
       ...MATERIAL_CORE_KEYS,
       module: KEY_MODULE,
@@ -260,7 +280,7 @@ export function makeCoverPlateWeldedConfig({
       // member's material, Member.Material; the Connector tab (connector_material) is Connector.Material.
       material: KEY_MATERIAL,
       [memberMaterialField]: KEY_SEC_MATERIAL,
-    },
+    }),
 
     inputSections: [
       {
@@ -340,7 +360,7 @@ export function makeCoverPlateWeldedConfig({
     ],
   };
 
-  config.buildSubmissionParams = makePayloadBuilder(config, {
+  config.buildSubmissionParams = makePayloadBuilder(designType, {
     plain: asIs,
     lists: rawListValue,
     // The core's Detailing tab of the welded cover plates is the gap alone.
@@ -359,11 +379,10 @@ export function makeCoverPlateWeldedConfig({
       [KEY_AXIAL]: inputs.load_axial || "0",
       [KEY_MOMENT]: inputs.load_moment || "0",
       [KEY_SHEAR]: inputs.load_shear || "0",
-      [KEY_MODULE]: designType,
       "out_titles_status": [1, 1, 1, 1, 0],
       ...extraSubmissionParams,
     }),
-  });
+  })(config);
 
   config.validateInputs = (inputs, extraState, _lists, selectionStates) => {
     const requiredCheck = validateRequiredFields(config.inputSections, inputs, extraState, selectionStates);

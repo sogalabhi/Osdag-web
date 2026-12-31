@@ -84,7 +84,7 @@ export const convertToCSV = (data) => {
 /**
  * Export data to CSV (frontend-only, no API call).
  * @param {Object} data - Data to export.
- * @returns {{success: boolean, csvContent?: string, error?: string}}
+ * @returns {Promise<{success: boolean, csvContent?: string, error?: string}>}
  */
 export const exportToCSV = async (data) => {
   try {

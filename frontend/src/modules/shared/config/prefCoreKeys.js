@@ -26,7 +26,7 @@ import {
 } from "../../../constants/generated/coreKeys";
 
 /** The Additional Inputs fields (Bolt, Weld, Detailing and Design tabs). Same key in every module. */
-export const PREF_CORE_KEYS = {
+export const PREF_CORE_KEYS = /** @type {const} */ ({
   bolt_tension_type: KEY_DP_BOLT_TYPE,
   bolt_hole_type: KEY_DP_BOLT_HOLE_TYPE,
   bolt_slip_factor: KEY_DP_BOLT_SLIP_FACTOR,
@@ -38,16 +38,16 @@ export const PREF_CORE_KEYS = {
   detailing_packing_plate: KEY_DP_DETAILING_PACKING_PLATE,
   design_method: KEY_DP_DESIGN_METHOD,
   design_for: KEY_DESIGN_FOR,
-};
+});
 
 /**
  * The material rows (dock dropdown and Additional Inputs material rows) in their plain
  * one-to-one meaning. In tension and struts `supported_material` is the section tab and
  * feeds the member material; a module overrides the rows it handles differently, after the spread.
  */
-export const MATERIAL_CORE_KEYS = {
+export const MATERIAL_CORE_KEYS = /** @type {const} */ ({
   material: KEY_MATERIAL,
   connector_material: KEY_CONNECTOR_MATERIAL,
   supported_material: KEY_SUPTDSEC_MATERIAL,
   supporting_material: KEY_SUPTNGSEC_MATERIAL,
-};
+});

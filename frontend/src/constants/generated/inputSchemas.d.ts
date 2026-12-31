@@ -1,6 +1,7 @@
 // Generated from the design request models (backend/apps/core/schemas/base.py `DesignInput`) by
 // scripts/gen_core_keys.py. Types of inputSchemas.js: the kinds of value, the module ids, and for
-// every module the literal keys it requires and may take, each with its kind.
+// every module the literal keys it requires and may take, each with its kind. Also the keys of the
+// main form and those the backend fills (design_dictionary.py).
 // Do not edit by hand; run `python scripts/gen_core_keys.py` to regenerate.
 
 /** The kind of value a key takes: `text`, `present`, `int`, `float`, `yesNo`, `number`, or a `...List` of them. */
@@ -645,6 +646,110 @@ export interface InputSchemas {
   };
 }
 
+/**
+ * Per module: the keys of the main form (`dock`: the core's Input Dock and `design_dictionary.MAIN_FORM_KEYS`)
+ * and the Additional Inputs keys the backend fills when a request lacks them (`filled`,
+ * `design_dictionary.pref_keys`).
+ */
+export interface CoreModuleKeys {
+  readonly "Base Plate Connection": {
+    readonly dock: "Anchor Bolt.ICF.Diameter" | "Anchor Bolt.ICF.Grade" | "Anchor Bolt.OCF.Diameter" | "Anchor Bolt.OCF.Grade" | "Anchor Bolt.Type" | "Connectivity" | "End Condition" | "Footing.Grade" | "Load.Axial_Compression" | "Load.Axial_Tension" | "Load.Moment.Major" | "Load.Moment.Minor" | "Load.Shear.Major" | "Load.Shear.Minor" | "Material" | "Member.Designation" | "Module" | "Weld.Type";
+    readonly filled: "Base_Plate.Fu" | "Base_Plate.Fy" | "Base_Plate.Material" | "Design.Design_Method" | "DesignPreferences.Anchor_Bolt.Friction_coefficient" | "DesignPreferences.Anchor_Bolt.ICF.Bolt_Hole_Type" | "DesignPreferences.Anchor_Bolt.ICF.Designation" | "DesignPreferences.Anchor_Bolt.ICF.Galvanized" | "DesignPreferences.Anchor_Bolt.ICF.Length" | "DesignPreferences.Anchor_Bolt.ICF.Material_Grade_OverWrite" | "DesignPreferences.Anchor_Bolt.ICF.Type" | "DesignPreferences.Anchor_Bolt.OCF.Bolt_Hole_Type" | "DesignPreferences.Anchor_Bolt.OCF.Designation" | "DesignPreferences.Anchor_Bolt.OCF.Galvanized" | "DesignPreferences.Anchor_Bolt.OCF.Length" | "DesignPreferences.Anchor_Bolt.OCF.Material_Grade_OverWrite" | "DesignPreferences.Anchor_Bolt.OCF.Type" | "DesignPreferences.Design.Base_Plate" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Label_21" | "Label_8" | "Member.Fu" | "Member.Fy" | "Member.Material" | "Stiffener_Key.Fu" | "Stiffener_Key.Fy" | "Stiffener_Key.Material" | "Weld.Fab" | "Weld.Material_Grade_OverWrite";
+  };
+  readonly "Beam-to-Beam Cover Plate Bolted Connection": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Connector.Flange_Plate.Preferences" | "Connector.Flange_Plate.Thickness_list" | "Connector.Web_Plate.Thickness_List" | "Load.Axial" | "Load.Moment" | "Load.Shear" | "Material" | "Member.Designation" | "Module";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Connector.Material" | "Design.Design_Method" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Detailing.Gap" | "Member.Material";
+  };
+  readonly "Beam-to-Beam Cover Plate Welded Connection": {
+    readonly dock: "Connector.Flange_Plate.Preferences" | "Connector.Flange_Plate.Thickness_list" | "Connector.Web_Plate.Thickness_List" | "Load.Axial" | "Load.Moment" | "Load.Shear" | "Material" | "Member.Designation" | "Module" | "Weld.Type";
+    readonly filled: "Connector.Material" | "Design.Design_Method" | "Detailing.Gap" | "Member.Material" | "Weld.Fab" | "Weld.Material_Grade_OverWrite";
+  };
+  readonly "Beam-to-Beam End Plate Connection": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Connectivity" | "Connector.Plate.Thickness_List" | "EndPlateType" | "Load.Axial" | "Load.Moment" | "Load.Shear" | "Material" | "Member.Supported_Section.Designation" | "Module" | "Weld.Type";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Connector.Material" | "Design.Design_Method" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Detailing.Gap" | "Member.Supported_Section.Material" | "Weld.Fab" | "Weld.Material_Grade_OverWrite";
+  };
+  readonly "Beam-to-Column End Plate Connection": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Connectivity" | "Connector.Plate.Thickness_List" | "EndPlateType" | "Load.Axial" | "Load.Moment" | "Load.Shear" | "Material" | "Member.Supported_Section.Designation" | "Member.Supporting_Section.Designation" | "Module" | "Weld.Type";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Connector.Material" | "Design.Design_Method" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Detailing.Gap" | "Member.Supported_Section.Material" | "Member.Supporting_Section.Material" | "Weld.Fab" | "Weld.Material_Grade_OverWrite";
+  };
+  readonly "Butt Joint Bolted Connection": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "ButtJoint.CoverPlate" | "Load.Axial.Force" | "Material" | "Module" | "Plate1Thickness" | "Plate2Thickness" | "PlateWidth";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Detailing.Edge_type" | "Detailing.Packing_Plate";
+  };
+  readonly "Butt Joint Welded Connection": {
+    readonly dock: "ButtJoint.CoverPlate" | "Load.Axial.Force" | "Material" | "Module" | "Plate1Thickness" | "Plate2Thickness" | "PlateWidth" | "Weld.Size";
+    readonly filled: "Detailing.Edge_type" | "Detailing.Packing_Plate" | "Weld.Material_Grade_OverWrite" | "Weld.Type";
+  };
+  readonly "Cleat Angle Connection": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Connectivity" | "Connector.Angle_List" | "Load.Shear" | "Material" | "Member.Supported_Section.Designation" | "Member.Supporting_Section.Designation" | "Module";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Connector.Material" | "Design.Design_Method" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Detailing.Gap" | "Member.Supported_Section.Material" | "Member.Supporting_Section.Material";
+  };
+  readonly "Column-to-Column Cover Plate Bolted Connection": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Connector.Flange_Plate.Preferences" | "Connector.Flange_Plate.Thickness_list" | "Connector.Web_Plate.Thickness_List" | "Load.Axial" | "Load.Moment" | "Load.Shear" | "Material" | "Member.Designation" | "Module";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Connector.Material" | "Design.Design_Method" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Detailing.Gap" | "Member.Material";
+  };
+  readonly "Column-to-Column Cover Plate Welded Connection": {
+    readonly dock: "Connector.Flange_Plate.Preferences" | "Connector.Flange_Plate.Thickness_list" | "Connector.Web_Plate.Thickness_List" | "Load.Axial" | "Load.Moment" | "Load.Shear" | "Material" | "Member.Designation" | "Module" | "Weld.Type";
+    readonly filled: "Connector.Material" | "Design.Design_Method" | "Detailing.Gap" | "Member.Material" | "Weld.Fab" | "Weld.Material_Grade_OverWrite";
+  };
+  readonly "Column-to-Column End Plate Connection": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Connectivity" | "Connector.Plate.Thickness_List" | "Load.Axial" | "Load.Moment" | "Load.Shear" | "Material" | "Member.Designation" | "Module";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Connector.Material" | "Design.Design_Method" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Detailing.Gap" | "Member.Material" | "Weld.Fab" | "Weld.Material_Grade_OverWrite";
+  };
+  readonly "Columns with known support conditions": {
+    readonly dock: "End_1" | "End_1_Y" | "End_2" | "End_2_Y" | "Load.Axial" | "Material" | "Member.Designation" | "Member.Profile" | "Module" | "Unsupported.Length_yy" | "Unsupported.Length_zz";
+    readonly filled: "Design.Design_Method" | "Effective.Area_Para" | "Member.Fu" | "Member.Fy" | "Member.Material" | "Optimum.AllowUR";
+  };
+  readonly "Fin Plate Connection": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Connectivity" | "Connector.Plate.Thickness_List" | "Load.Axial" | "Load.Shear" | "Material" | "Member.Supported_Section.Designation" | "Member.Supporting_Section.Designation" | "Module";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Connector.Material" | "Design.Design_Method" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Detailing.Gap" | "Member.Supported_Section.Material" | "Member.Supporting_Section.Material" | "Weld.Fab" | "Weld.Material_Grade_OverWrite";
+  };
+  readonly "Flexural Members - Cantilever": {
+    readonly dock: "Cantilever.Support" | "Cantilever.Top" | "Flexure.Type" | "Load.Moment" | "Load.Shear" | "Material" | "Member.Designation" | "Member.Length" | "Member.Profile" | "Module";
+    readonly filled: "Bearing.Length" | "Design.Design_Method" | "Effective.Area_Para" | "Length.Overwrite" | "Loading.Condition" | "Member.Fu" | "Member.Fy" | "Member.Material" | "Optimum.Class";
+  };
+  readonly "Flexural Members - Simply Supported": {
+    readonly dock: "Flexure.Type" | "Load.Moment" | "Load.Shear" | "Material" | "Member.Designation" | "Member.Length" | "Member.Profile" | "Module" | "Torsion.restraint" | "Warping.restraint";
+    readonly filled: "Bearing.Length" | "Design.Design_Method" | "Effective.Area_Para" | "Length.Overwrite" | "Loading.Condition" | "Member.Fu" | "Member.Fy" | "Member.Material" | "Optimum.Class";
+  };
+  readonly "Header Plate Connection": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Connectivity" | "Connector.Plate.Thickness_List" | "Load.Axial" | "Load.Shear" | "Material" | "Member.Supported_Section.Designation" | "Member.Supporting_Section.Designation" | "Module";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Connector.Material" | "Design.Design_Method" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Detailing.Gap" | "Member.Supported_Section.Material" | "Member.Supporting_Section.Material" | "Weld.Fab" | "Weld.Material_Grade_OverWrite";
+  };
+  readonly "Lap Joint Bolted Connection": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Load.Axial.Force" | "Material" | "Module" | "Plate1Thickness" | "Plate2Thickness" | "PlateWidth";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Detailing.Edge_type";
+  };
+  readonly "Lap Joint Welded Connection": {
+    readonly dock: "Load.Axial.Force" | "Material" | "Module" | "Plate1Thickness" | "Plate2Thickness" | "PlateWidth" | "Weld.Size";
+    readonly filled: "Detailing.Edge_type" | "Weld.Material_Grade_OverWrite" | "Weld.Type";
+  };
+  readonly "PLATE GIRDER": {
+    readonly dock: "Bendingmoment.shape" | "BottomFlange.Thickness" | "Bottomflange.Width" | "Deflection.Max" | "Design.Load" | "Flexure.Type" | "IntermediateStiffener.Data" | "IntermediateStiffener.Spacing" | "IntermediateStiffener.Thickness" | "Load.Moment" | "Load.Shear" | "Loading.Condition" | "LongitudnalStiffener.Data" | "LongitudnalStiffner.Thickness" | "Material" | "Member.Length" | "Member.Options" | "Module" | "S.B.Methods" | "Structure.Type" | "Support.Width" | "Supporting.Options" | "TopFlange.Thickness" | "Topflange.Width" | "Torsion.restraint" | "Total.Depth" | "Total.Design_Type" | "Warping.restraint" | "Web.Philosophy" | "Web.Thickness";
+    readonly filled: "Design.Design_Method" | "Effective.Area_Para" | "Girder.Symmetry" | "IntermediateStiffener.Thickness.val" | "Length.Overwrite" | "LongitudnalStiffner.Thickness.val" | "Member.Fu" | "Member.Fy" | "Member.Material" | "Optimum.Class";
+  };
+  readonly "Seated Angle Connection": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Connectivity" | "Connector.Angle_List" | "Connector.Top_Angle" | "Load.Shear" | "Material" | "Member.Supported_Section.Designation" | "Member.Supporting_Section.Designation" | "Module";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Connector.Material" | "Design.Design_Method" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Detailing.Gap" | "Member.Supported_Section.Material" | "Member.Supporting_Section.Material";
+  };
+  readonly "Struts Bolted to End Gusset": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Conn_Location" | "Connector.Plate.Thickness_List" | "End_1" | "End_2" | "Load.Axial" | "Material" | "Member.Designation" | "Member.Length" | "Member.Profile" | "Module" | "is_leg_loaded";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Connector.Material" | "Design.Design_Method" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Detailing.Gap" | "Member.Material";
+  };
+  readonly "Struts Welded to End Gusset": {
+    readonly dock: "Conn_Location" | "End_1" | "End_2" | "Load.Axial" | "Material" | "Member.Designation" | "Member.Length" | "Member.Profile" | "Module";
+    readonly filled: " In_Plane" | " Out_of_Plane" | "Bolt.Number" | "Concentric Load" | "Connector.Plate.Thickness_List" | "Design.Design_Method" | "Effective.Area_Para" | "Leg Load" | "Load.Type" | "Member.Material" | "Optimum.AllowUR" | "Weld.Fab" | "Weld.Material_Grade_OverWrite";
+  };
+  readonly "Tension Member Design - Bolted to End Gusset": {
+    readonly dock: "Bolt.Diameter" | "Bolt.Grade" | "Bolt.Type" | "Conn_Location" | "Connector.Plate.Thickness_List" | "Load.Axial" | "Material" | "Member.Designation" | "Member.Length" | "Member.Profile" | "Module";
+    readonly filled: "Bolt.Bolt_Hole_Type" | "Bolt.Slip_Factor" | "Bolt.TensionType" | "Connector.Material" | "Design.Design_Method" | "Detailing.Corrosive_Influences" | "Detailing.Edge_type" | "Detailing.Gap" | "Member.Material";
+  };
+  readonly "Tension Member Design - Welded to End Gusset": {
+    readonly dock: "Conn_Location" | "Connector.Plate.Thickness_List" | "Load.Axial" | "Material" | "Member.Designation" | "Member.Length" | "Member.Profile" | "Module";
+    readonly filled: "Connector.Material" | "Design.Design_Method" | "Member.Material" | "Weld.Fab" | "Weld.Material_Grade_OverWrite";
+  };
+}
+
 export declare const INPUT_SCHEMAS: InputSchemas;
 
 /** The schema of module `M`. */
@@ -662,3 +767,9 @@ export type InputKeys<M extends ModuleId> = RequiredKeys<M> | OptionalKeys<M>;
 /** The kind of value key `K` takes in module `M`. */
 export type KindOf<M extends ModuleId, K extends InputKeys<M>> =
   K extends RequiredKeys<M> ? InputSchemas[M]["required"][K] : K extends OptionalKeys<M> ? InputSchemas[M]["optional"][K] : never;
+
+/** Keys of the main form of module `M`. */
+export type DockKeys<M extends ModuleId> = CoreModuleKeys[M]["dock"];
+
+/** Keys the backend fills when the request of module `M` lacks them. */
+export type FilledKeys<M extends ModuleId> = CoreModuleKeys[M]["filled"];

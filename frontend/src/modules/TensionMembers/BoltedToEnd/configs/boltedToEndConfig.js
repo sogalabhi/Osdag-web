@@ -47,7 +47,7 @@ export const boltedToEndConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     module: KEY_MODULE,
@@ -68,7 +68,7 @@ export const boltedToEndConfig = {
     // member_designation is a leftover default and profile_image is only a picture.
     member_designation: null,
     profile_image: null,
-  },
+  }),
 
   // Helper function to get section image based on profile
   getSectionImage: (profile) => {
@@ -241,8 +241,6 @@ export const boltedToEndConfig = {
   ]
 }; 
 
-boltedToEndConfig.buildSubmissionParams = makePayloadBuilder(boltedToEndConfig, {
-  hook: (params) => ({ ...params, [KEY_MODULE]: KEY_DISP_TENSION_BOLTED }),
-});
+boltedToEndConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_TENSION_BOLTED)(boltedToEndConfig);
 
 applyFieldLists(boltedToEndConfig);

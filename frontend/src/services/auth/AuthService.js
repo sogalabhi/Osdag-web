@@ -6,8 +6,8 @@
  */
 export class AuthService {
   /**
-   * Subscribe to sign-in state changes.
-   * @param {(user: import("./AuthUser").AuthUser | null) => void} callback
+   * Subscribe to sign-in state changes: a provider takes one argument, `callback(user)`, which gets
+   * the `AuthUser` or null.
    * @returns {() => void} unsubscribe
    */
   onAuthStateChanged() {

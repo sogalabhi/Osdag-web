@@ -70,6 +70,7 @@ const createApiClient = (baseUrl) => {
         // ignore
       }
 
+      /** @type {Error & { status?: number, code?: string, fields?: unknown, data?: unknown, pending_deletion?: boolean, uid?: string }} */
       const errorObj = new Error(errorMessage);
       errorObj.status = response.status;
       errorObj.code = errorCode;
@@ -114,6 +115,9 @@ async function pollTask(taskId, delayMs = 1000, maxRetries = 300) {
  * the design outputs sent ahead of the 3D model (`data.status` names the stage and
  * `data.result` holds its payload). A client that connects late never sees these, so the
  * resolved result must always be complete on its own.
+ *
+ * @param {string} taskId
+ * @param {{ onProgress?: (data: any) => void }} [options]
  */
 export function subscribeToTask(taskId, { onProgress } = {}) {
   return new Promise((resolve, reject) => {

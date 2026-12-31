@@ -2,7 +2,7 @@
  * Typed access to the backend request schemas (`INPUT_SCHEMAS`, generated from the Pydantic
  * `DesignInput` models). The JSDoc below points at `constants/generated/inputSchemas.d.ts`, so an
  * editor completes module ids and key names and flags a key a module does not have. The file stays
- * JavaScript; nothing here is checked at build time.
+ * JavaScript; `npm run typecheck` checks it.
  */
 import { INPUT_SCHEMAS } from "../constants/generated/inputSchemas";
 

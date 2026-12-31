@@ -16,7 +16,7 @@ export function parseApiError(body) {
   const result = { message: null, code: null, fields: null };
   if (!body || typeof body !== "object") return result;
 
-  const { error } = body;
+  const { error } = /** @type {{ error?: any }} */ (body);
   if (error && typeof error === "object") {
     result.message = typeof error.message === "string" ? error.message : null;
     result.code = typeof error.code === "string" ? error.code : null;
@@ -32,7 +32,7 @@ export function parseApiError(body) {
  * The message of an error thrown by `apiClient` (which already read the error body), or
  * `fallback` for anything else, such as a network failure or a bug in the calling code.
  *
- * @param {unknown} err - whatever a `catch` block received
+ * @param {any} err - whatever a `catch` block received
  * @param {string} fallback
  * @returns {string}
  */
