@@ -21,7 +21,7 @@ import {
   KEY_TYP,
 } from "../../../../constants/generated/coreKeys";
 import { makePayloadBuilder } from "../../../shared/utils/buildPayload";
-import { SHEAR_BUILDER, isBeamToColumn, withShearSections } from "../../../shared/utils/shearPayload";
+import { SHEAR_BUILDER, isBeamToColumn, shearSections } from "../../../shared/utils/shearPayload";
 import { applyFieldLists } from "../../../shared/utils/fieldLists";
 export const finPlateConfig = {
   designType: KEY_DISP_FINPLATE,
@@ -46,7 +46,7 @@ export const finPlateConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     connectivity: KEY_CONN,
@@ -65,7 +65,7 @@ export const finPlateConfig = {
     // The dock material is Material; connector_material is the Connector tab of Additional Inputs.
     material: KEY_MATERIAL,
     connector_material: KEY_CONNECTOR_MATERIAL,
-  },
+  }),
 
   validateInputs: (inputs, extraState, lists, selectionStates) => {
     const requiredCheck = validateRequiredFields(finPlateConfig.inputSections, inputs, extraState, selectionStates);
@@ -197,20 +197,20 @@ export const finPlateConfig = {
   ]
 };
 
-finPlateConfig.buildSubmissionParams = makePayloadBuilder(finPlateConfig, {
+finPlateConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_FINPLATE, {
   ...SHEAR_BUILDER,
   hook: (params, { inputs, lists }) => {
     // The first choice of the list is what the connectivity dropdown shows before one is picked.
     const connectivity = inputs.connectivity || lists?.connectivityList?.[0];
     return {
-      ...withShearSections(params, inputs, !isBeamToColumn(connectivity)),
+      ...params,
+      ...shearSections(inputs, !isBeamToColumn(connectivity)),
       [KEY_CONN]: connectivity,
       [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
       [KEY_AXIAL]: inputs.load_axial || "0",
       [KEY_SHEAR]: inputs.load_shear || "",
-      [KEY_MODULE]: KEY_DISP_FINPLATE,
     };
   },
-});
+})(finPlateConfig);
 
 applyFieldLists(finPlateConfig);

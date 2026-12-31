@@ -10,13 +10,14 @@
 #
 # Checks, in order (each mirrors a CI step, see .github/workflows/ci.yml):
 #   1. ESLint                 npm run lint             (frontend-qa)
-#   2. Vitest                 npm test                 (frontend-qa)
-#   3. Frontend build         npm run build            (frontend-qa; only with --build or --full)
+#   2. Type check             npm run typecheck        (frontend-qa)
+#   3. Vitest                 npm test                 (frontend-qa)
+#   4. Frontend build         npm run build            (frontend-qa; only with --build or --full)
 #      npm audit              npm audit --omit=dev --audit-level=high  (frontend-qa; only with --full, needs the network)
-#   4. Ruff, blocking rules   ruff check backend --select E9,F63,F7,F82   (backend-lint)
-#   5. Generated keys fresh   scripts/gen_core_keys.py leaves frontend/src/constants/generated/ unchanged (backend-qa)
-#   6. Key guards             backend test_no_inline_keys.py (backend-qa)
-#   7. Backend pytest         a quick subset that needs no database, or the whole suite with --full (backend-qa)
+#   5. Ruff, blocking rules   ruff check backend --select E9,F63,F7,F82   (backend-lint)
+#   6. Generated keys fresh   scripts/gen_core_keys.py leaves frontend/src/constants/generated/ unchanged (backend-qa)
+#   7. Key guards             backend test_no_inline_keys.py (backend-qa)
+#   8. Backend pytest         a quick subset that needs no database, or the whole suite with --full (backend-qa)
 #
 # Every check runs even when an earlier one fails, so one run shows everything that is wrong.
 # The exit status is non-zero when any check failed. Checks that cannot run here (a missing tool)
@@ -123,13 +124,14 @@ fail_step() {
 # ---------------------------------------------------------------- frontend
 if [ "$SKIP_FRONTEND" -eq 0 ]; then
   if [ ! -d frontend/node_modules ]; then
-    for n in "ESLint" "Vitest"; do fail_step "$n" "frontend/node_modules is missing; run: cd frontend && npm ci"; done
+    for n in "ESLint" "Type check" "Vitest"; do fail_step "$n" "frontend/node_modules is missing; run: cd frontend && npm ci"; done
     [ "$RUN_BUILD" -eq 1 ] && fail_step "Frontend build" "frontend/node_modules is missing; run: cd frontend && npm ci"
   else
     if [ "$FULL" -eq 1 ]; then
       step "npm audit (runtime dependencies)" npm --prefix frontend audit --omit=dev --audit-level=high
     fi
     step "ESLint (npm run lint)" npm --prefix frontend run lint
+    step "Type check (npm run typecheck)" npm --prefix frontend run typecheck
     step "Vitest (npm test)" npm --prefix frontend test
     if [ "$RUN_BUILD" -eq 1 ]; then
       step "Frontend build (npm run build)" npm --prefix frontend run build

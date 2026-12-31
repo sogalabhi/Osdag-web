@@ -31,6 +31,7 @@ export const outOfRangeMessage = (notation) => `Please select ${notation} in val
  *   whole number from 165 to 1500, and whether all four fields are filled
  */
 export function validateCustomMaterial(values) {
+  /** @type {Record<string, string>} */
   const errors = {};
   let complete = true;
   for (const { key, notation } of CUSTOM_MATERIAL_FIELDS) {

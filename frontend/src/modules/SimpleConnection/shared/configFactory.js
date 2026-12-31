@@ -19,10 +19,20 @@ function listOrPicked(all, fullList, picked) {
     return listValue(all && !notLoaded, fullList, picked);
 }
 
+/** @typedef {typeof import("../../../constants/generated/coreKeys")} CoreKeys */
+
 // Shared shape for the 4 SimpleConnection bolted configs (butt/lap joint bolted).
 // Butt joint adds a "Cover Plate" splice the lap joint doesn't have (a real
 // structural difference, not just a label) — captured with hasCoverPlate
 // rather than unified away.
+/**
+ * The module ids are what `npm run typecheck` checks the request against.
+ *
+ * @param {{
+ *   designType: CoreKeys["KEY_DISP_BUTTJOINTBOLTED"] | CoreKeys["KEY_DISP_LAPJOINTBOLTED"],
+ *   [option: string]: any,
+ * }} options
+ */
 export function makeSimpleConnectionBoltedConfig({ defaultProjectName, designType, hasCoverPlate }) {
     const config = {
         defaultProjectName,
@@ -48,7 +58,7 @@ export function makeSimpleConnectionBoltedConfig({ defaultProjectName, designTyp
 
         // Every form field and the core key(s) it feeds; null for a field that feeds none.
         // The test in src/test/coreKeyMap.test.js checks this against buildSubmissionParams.
-        coreKeys: {
+        coreKeys: /** @type {const} */ ({
             ...PREF_CORE_KEYS,
             ...MATERIAL_CORE_KEYS,
             module: KEY_MODULE,
@@ -62,8 +72,8 @@ export function makeSimpleConnectionBoltedConfig({ defaultProjectName, designTyp
             bolt_type: KEY_TYP,
             // Set next to material when the dock material changes, but the builder never sends it.
             connector_material: null,
-            ...(hasCoverPlate ? { cover_plate: KEY_COVER_PLATE } : {}),
-        },
+            ...(hasCoverPlate ? /** @type {const} */ ({ cover_plate: KEY_COVER_PLATE }) : {}),
+        }),
 
         inputSections: [
             {
@@ -133,7 +143,7 @@ export function makeSimpleConnectionBoltedConfig({ defaultProjectName, designTyp
         ],
     };
 
-    config.buildSubmissionParams = makePayloadBuilder(config, {
+    config.buildSubmissionParams = makePayloadBuilder(designType, {
         lists: listOrPicked,
         skip: [
             "weld_fab",
@@ -144,15 +154,14 @@ export function makeSimpleConnectionBoltedConfig({ defaultProjectName, designTyp
             "design_for",
             "supported_material",
             "supporting_material",
-            ...(hasCoverPlate ? [] : ["detailing_packing_plate"]),
+            ...(hasCoverPlate ? [] : [/** @type {const} */ ("detailing_packing_plate")]),
         ],
         hook: (params, { inputs }) => ({
             ...params,
-            [KEY_MODULE]: designType,
             [KEY_AXIAL]: String(inputs.axial_force || "0"),
             [KEY_DESIGN_FOR]: String(inputs.design_for),
         }),
-    });
+    })(config);
 
     config.validateInputs = (inputs, extraState, _lists, selectionStates) => {
         const requiredCheck = validateRequiredFields(config.inputSections, inputs, extraState, selectionStates);
@@ -166,6 +175,14 @@ export function makeSimpleConnectionBoltedConfig({ defaultProjectName, designTyp
 // Shared shape for the 4 SimpleConnection welded configs (butt/lap joint welded).
 // Same hasCoverPlate axis as the bolted pair: butt-welded has a cover plate and
 // sends the packing plate choice when the user saved one.
+/**
+ * The module ids are what `npm run typecheck` checks the request against.
+ *
+ * @param {{
+ *   designType: CoreKeys["KEY_DISP_BUTTJOINTWELDED"] | CoreKeys["KEY_DISP_LAPJOINTWELDED"],
+ *   [option: string]: any,
+ * }} options
+ */
 export function makeSimpleConnectionWeldedConfig({ defaultProjectName, designType, hasCoverPlate }) {
     const config = {
         defaultProjectName,
@@ -189,7 +206,7 @@ export function makeSimpleConnectionWeldedConfig({ defaultProjectName, designTyp
 
         // Every form field and the core key(s) it feeds; null for a field that feeds none.
         // The test in src/test/coreKeyMap.test.js checks this against buildSubmissionParams.
-        coreKeys: {
+        coreKeys: /** @type {const} */ ({
             ...PREF_CORE_KEYS,
             ...MATERIAL_CORE_KEYS,
             module: KEY_MODULE,
@@ -203,8 +220,8 @@ export function makeSimpleConnectionWeldedConfig({ defaultProjectName, designTyp
             weld_fab: [KEY_DP_WELD_TYPE, KEY_DP_WELD_FAB],
             // Set next to material when the dock material changes, but the builder never sends it.
             connector_material: null,
-            ...(hasCoverPlate ? { cover_plate: KEY_COVER_PLATE } : {}),
-        },
+            ...(hasCoverPlate ? /** @type {const} */ ({ cover_plate: KEY_COVER_PLATE }) : {}),
+        }),
 
         inputSections: [
             {
@@ -257,7 +274,7 @@ export function makeSimpleConnectionWeldedConfig({ defaultProjectName, designTyp
         ],
     };
 
-    config.buildSubmissionParams = makePayloadBuilder(config, {
+    config.buildSubmissionParams = makePayloadBuilder(designType, {
         lists: listOrPicked,
         skip: [
             "bolt_tension_type",
@@ -269,16 +286,15 @@ export function makeSimpleConnectionWeldedConfig({ defaultProjectName, designTyp
             "design_for",
             "supported_material",
             "supporting_material",
-            ...(hasCoverPlate ? [] : ["detailing_packing_plate"]),
+            ...(hasCoverPlate ? [] : [/** @type {const} */ ("detailing_packing_plate")]),
         ],
         hook: (params, { inputs }) => ({
             ...params,
-            [KEY_MODULE]: designType,
             [KEY_AXIAL]: String(inputs.axial_force || "0"),
             [KEY_DESIGN_FOR]: String(inputs.design_for),
             [KEY_DP_WELD_TYPE]: prefText(inputs.weld_fab),
         }),
-    });
+    })(config);
 
     config.validateInputs = (inputs, extraState, _lists, selectionStates) => {
         const requiredCheck = validateRequiredFields(config.inputSections, inputs, extraState, selectionStates);

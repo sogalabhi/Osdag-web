@@ -51,7 +51,7 @@ export const onCantileverConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     module: KEY_MODULE,
@@ -74,7 +74,7 @@ export const onCantileverConfig = {
     length_overwrite: KEY_LENGTH_OVERWRITE,
     bearing_length: KEY_BEARING_LENGTH,
     loading_condition: KEY_LOAD,
-  },
+  }),
 
   // Helper: get list of sections based on profile (mirrors simply-supported beam)
   getDynamicSectionList: (profile, beamList, columnList) => {
@@ -247,7 +247,7 @@ export const onCantileverConfig = {
 const cantileverSections = (all, fullList, picked) =>
   all || Array.isArray(picked) ? listValue(all, fullList, picked) : [picked].filter(Boolean);
 
-onCantileverConfig.buildSubmissionParams = makePayloadBuilder(onCantileverConfig, {
+onCantileverConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_FLEXURE2, {
   plain: asIs,
   lists: cantileverSections,
   prefFields: Object.keys(FLEXURE_OPTIMIZATION_DEFAULTS),
@@ -272,8 +272,7 @@ onCantileverConfig.buildSubmissionParams = makePayloadBuilder(onCantileverConfig
     [KEY_DESIGN_TYPE_FLEXURE]: inputs.support_type || "Major Laterally Supported",
     [KEY_SUPPORT_TYPE]: inputs.support_restraint || "Continuous, with lateral restraint to top flange",
     [KEY_SUPPORT_TYPE2]: inputs.top_restraint || "Free",
-    [KEY_MODULE]: KEY_DISP_FLEXURE2,
   }),
-});
+})(onCantileverConfig);
 
 applyFieldLists(onCantileverConfig);

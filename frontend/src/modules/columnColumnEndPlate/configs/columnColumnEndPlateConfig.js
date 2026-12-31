@@ -42,7 +42,7 @@ export const columnColumnEndPlateConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     module: KEY_MODULE,
@@ -60,7 +60,7 @@ export const columnColumnEndPlateConfig = {
     // The dock material is Material. The Column Section tab of Additional Inputs (supporting_material) is the
     // column's material, Member.Material; the Connector tab (connector_material) is Connector.Material.
     supporting_material: KEY_SEC_MATERIAL,
-  },
+  }),
 
   validateInputs: (inputs, extraState, _lists, selectionStates) => {
     const requiredCheck = validateRequiredFields(columnColumnEndPlateConfig.inputSections, inputs, extraState, selectionStates);
@@ -156,7 +156,7 @@ export const columnColumnEndPlateConfig = {
   ]
 };
 
-columnColumnEndPlateConfig.buildSubmissionParams = makePayloadBuilder(columnColumnEndPlateConfig, {
+columnColumnEndPlateConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_COLUMNENDPLATE, {
   ...RAW_VALUES,
   skip: ["supported_material", "detailing_packing_plate", "design_for"],
   hook: (params, { inputs }) => ({
@@ -167,8 +167,7 @@ columnColumnEndPlateConfig.buildSubmissionParams = makePayloadBuilder(columnColu
     [KEY_AXIAL]: inputs.load_axial || "0",
     [KEY_MOMENT]: inputs.load_moment || "",
     [KEY_SHEAR]: inputs.load_shear || "",
-    [KEY_MODULE]: KEY_DISP_COLUMNENDPLATE,
   }),
-});
+})(columnColumnEndPlateConfig);
 
 applyFieldLists(columnColumnEndPlateConfig);

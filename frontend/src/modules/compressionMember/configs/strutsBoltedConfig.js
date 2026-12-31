@@ -56,7 +56,7 @@ export const strutsBoltedConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     module: KEY_MODULE,
@@ -82,7 +82,7 @@ export const strutsBoltedConfig = {
     member_designation: null,
     profile_image: null,
     end_condition_image: null,
-  },
+  }),
 
   // Helper function to get section image based on profile
   getSectionImage: (profile) => {
@@ -321,7 +321,7 @@ export const strutsBoltedConfig = {
   ]
 };
 
-strutsBoltedConfig.buildSubmissionParams = makePayloadBuilder(strutsBoltedConfig, {
+strutsBoltedConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_STRUT_BOLTED_END_GUSSET, {
   plain: asIs,
   lists: strutList,
   skip: ["weld_fab", "weld_material_grade", "detailing_packing_plate", "design_for", "supporting_material"],
@@ -329,8 +329,7 @@ strutsBoltedConfig.buildSubmissionParams = makePayloadBuilder(strutsBoltedConfig
     ...params,
     [KEY_LENGTH]: String(inputs.length),
     [KEY_AXIAL]: String(inputs.axial_force),
-    [KEY_MODULE]: KEY_DISP_STRUT_BOLTED_END_GUSSET,
   }),
-});
+})(strutsBoltedConfig);
 
 applyFieldLists(strutsBoltedConfig);

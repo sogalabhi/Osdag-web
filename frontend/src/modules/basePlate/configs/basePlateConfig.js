@@ -160,7 +160,7 @@ export const basePlateConfig = {
     const gradeOcf = anchors("anchor_grade_ocf", "anchorGradeList");
     const diameterIcf = anchors("anchor_diameter_icf", "anchorDiameterList");
     const gradeIcf = anchors("anchor_grade_icf", "anchorGradeList");
-    return {
+    return /** @satisfies {import("../../shared/utils/requestTypes").RequestOf<typeof KEY_DISP_BASE_PLATE>} */ ({
       [KEY_MODULE]: KEY_DISP_BASE_PLATE,
       [KEY_SECSIZE]: memberDesignation,
       [KEY_MATERIAL]: inputs.material || "E 250 (Fe 410 W)A",
@@ -180,12 +180,12 @@ export const basePlateConfig = {
       [KEY_DIA_ANCHOR_ICF]: diameterIcf.length ? diameterIcf : diameterOcf.length ? diameterOcf : ["M20"],
       [KEY_GRD_ANCHOR_ICF]: gradeIcf.length ? gradeIcf : gradeOcf.length ? gradeOcf : ["8.8"],
       ...savedPrefs(inputs),
-    };
+    });
   },
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     module: KEY_MODULE,
@@ -227,7 +227,7 @@ export const basePlateConfig = {
     [KEY_DP_ANCHOR_BOLT_HOLE_TYPE_ICF]: KEY_DP_ANCHOR_BOLT_HOLE_TYPE_ICF,
     [KEY_DP_ANCHOR_BOLT_LENGTH_ICF]: KEY_DP_ANCHOR_BOLT_LENGTH_ICF,
     [KEY_DP_ANCHOR_BOLT_MATERIAL_G_O_ICF]: KEY_DP_ANCHOR_BOLT_MATERIAL_G_O_ICF,
-  },
+  }),
 
   inputSections: [
     {

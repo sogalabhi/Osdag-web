@@ -6,7 +6,7 @@
  * core did not default (the Optimization tabs), so they never replace a value the core gave.
  *
  * @param {Object} serverDefaults - `default_pref_inputs` of the answer, in form field names
- * @param {Object} [metadata] - `metadata` of the answer (field names): `defaulted_keys` are the fields the core
+ * @param {Object|undefined} metadata - `metadata` of the answer (field names): `defaulted_keys` are the fields the core
  *   defaulted, `linked_pref_keys` the ones it copies from the dock, and the server decides both
  * @param {(serverDefaults: Object) => Object} formFallbacks - the form's own defaults for the module
  */

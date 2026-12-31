@@ -46,7 +46,7 @@ export const beamToColumnEndPlateConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     module: KEY_MODULE,
@@ -62,7 +62,7 @@ export const beamToColumnEndPlateConfig = {
     endPlateType: KEY_ENDPLATE_TYPE,
     beam_section: KEY_SUPTDSEC,
     column_section: KEY_SUPTNGSEC,
-  },
+  }),
 
   validateInputs: (inputs, extraState, _lists, selectionStates) => {
     const requiredCheck = validateRequiredFields(beamToColumnEndPlateConfig.inputSections, inputs, extraState, selectionStates);
@@ -189,7 +189,7 @@ export const beamToColumnEndPlateConfig = {
   ]
 };
 
-beamToColumnEndPlateConfig.buildSubmissionParams = makePayloadBuilder(beamToColumnEndPlateConfig, {
+beamToColumnEndPlateConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_BCENDPLATE, {
   ...RAW_VALUES,
   skip: ["detailing_packing_plate", "design_for"],
   hook: (params, { inputs }) => ({
@@ -199,8 +199,7 @@ beamToColumnEndPlateConfig.buildSubmissionParams = makePayloadBuilder(beamToColu
     [KEY_AXIAL]: inputs.load_axial || "0",
     [KEY_MOMENT]: inputs.load_moment || "",
     [KEY_SHEAR]: inputs.load_shear || "",
-    [KEY_MODULE]: KEY_DISP_BCENDPLATE,
   }),
-});
+})(beamToColumnEndPlateConfig);
 
 applyFieldLists(beamToColumnEndPlateConfig);

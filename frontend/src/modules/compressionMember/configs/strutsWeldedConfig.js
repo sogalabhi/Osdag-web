@@ -58,7 +58,7 @@ export const strutsWeldedConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     module: KEY_MODULE,
@@ -86,7 +86,7 @@ export const strutsWeldedConfig = {
     member_designation: null,
     profile_image: null,
     end_condition_image: null,
-  },
+  }),
 
   getSectionImage: (profile) => {
     switch (profile) {
@@ -266,7 +266,7 @@ export const strutsWeldedConfig = {
   ]
 };
 
-strutsWeldedConfig.buildSubmissionParams = makePayloadBuilder(strutsWeldedConfig, {
+strutsWeldedConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_STRUT_WELDED_END_GUSSET, {
   plain: asIs,
   lists: strutList,
   prefFields: STRUT_OPTIMIZATION_FIELDS,
@@ -288,8 +288,7 @@ strutsWeldedConfig.buildSubmissionParams = makePayloadBuilder(strutsWeldedConfig
     [KEY_AXIAL]: String(inputs.axial_force),
     // The Optimization tab's gusset thickness is one value, which a loaded file may hold as a list.
     [KEY_PLATETHK]: prefText(firstOf(inputs.plate_thickness)),
-    [KEY_MODULE]: KEY_DISP_STRUT_WELDED_END_GUSSET,
   }),
-});
+})(strutsWeldedConfig);
 
 applyFieldLists(strutsWeldedConfig);

@@ -130,7 +130,7 @@ export const plateGirderConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     module: KEY_MODULE,
@@ -187,7 +187,7 @@ export const plateGirderConfig = {
     bottom_flange_width_lb: WEB_BOTTOMFLANGE_WIDTH_LB,
     bottom_flange_width_ub: WEB_BOTTOMFLANGE_WIDTH_UB,
     bottom_flange_width_inc: WEB_BOTTOMFLANGE_WIDTH_INC,
-  },
+  }),
 
   // Helper function to get section image
   getSectionImage: () => {
@@ -273,7 +273,8 @@ export const plateGirderConfig = {
     const topFlangeThickness = topFlangeThicknessList.length > 0 ? topFlangeThicknessList : ["6"];
     const bottomFlangeThickness = bottomFlangeThicknessList.length > 0 ? bottomFlangeThicknessList : ["6"];
 
-    const params = {
+    // Checked here; the keys assigned to `params` below are not seen by the type check.
+    const params = /** @satisfies {import("../../../shared/utils/requestTypes").RequestOf<typeof KEY_DISP_PLATE_GIRDER_WELDED>} */ ({
         // --- Basic Module Info ---
         [KEY_MODULE]: KEY_DISP_PLATE_GIRDER_WELDED,
         [KEY_MATERIAL]: String(inputs.material || "E 250 (Fe 410 W)A"),
@@ -331,7 +332,7 @@ export const plateGirderConfig = {
         
         // --- Additional Girder Data ---
         "Symmetry": String(inputs.symmetry || "Symmetrical")
-      };
+      });
 
     // Add design type specific params
     if (inputs.design_type === "Customized") {

@@ -12,7 +12,7 @@ import { MATERIAL_CORE_KEYS, PREF_CORE_KEYS } from "../../../shared/config/prefC
 
 export const finPlateConfig = {
   defaultInputs: { ... },
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({   // const: npm run typecheck reads the key names
     ...PREF_CORE_KEYS,        // bolt/weld/detailing/design prefs, same in every module
     ...MATERIAL_CORE_KEYS,    // plain material rows; override the ones the module treats differently
     bolt_diameter: KEY_D,
@@ -20,7 +20,7 @@ export const finPlateConfig = {
     secondary_beam: KEY_SUPTDSEC,          // two fields, one core key (per connectivity)
     load_axial: [KEY_AXIAL, KEY_AXIAL_BP],  // one field, two core keys
     material: null,                        // feeds no core key
-  },
+  }),
 };
 ```
 
@@ -53,7 +53,7 @@ The check is one way: a declared key the builder never sends is allowed (prefs t
 
 ## Request schemas (`inputSchemas.js` and `inputSchemas.d.ts`)
 
-`scripts/gen_core_keys.py` also writes `src/constants/generated/inputSchemas.js` (per module id, the keys its Pydantic request model requires or allows, with the kind of value each takes) and `inputSchemas.d.ts`, the TypeScript declarations of that file (`ModuleId`, `FieldKind`, `InputSchemas`, `RequiredKeys<M>`, `OptionalKeys<M>`, `KindOf<M, K>`). Regenerate both with `python scripts/gen_core_keys.py` from the repository root (use the backend environment; CI fails on a stale file). The `.d.ts` is only for editors: reference it from JSDoc, as `getInputSchema` in `src/utils/inputSchema.js` does.
+`scripts/gen_core_keys.py` also writes `src/constants/generated/inputSchemas.js` (per module id, the keys its Pydantic request model requires or allows, with the kind of value each takes) and `inputSchemas.d.ts`, the TypeScript declarations of that file (`ModuleId`, `FieldKind`, `InputSchemas`, `RequiredKeys<M>`, `OptionalKeys<M>`, `KindOf<M, K>`). Regenerate both with `python scripts/gen_core_keys.py` from the repository root (use the backend environment; CI fails on a stale file). Nothing imports the `.d.ts` at run time: JSDoc refers to it, as `getInputSchema` in `src/utils/inputSchema.js` does, and `npm run typecheck` checks every module's request builder against it (`shared/utils/requestTypes.d.ts`).
 
 `src/test/inputSchemas.test.js` checks the declared map against the schemas: every required key (apart from the Additional Inputs rows the backend fills in) is declared by some field of `coreKeys`, and a field that feeds a required key is not flagged `required: false` unless it is listed in the test's `OPTIONAL_IN_FORM` with a reason. When you declare a new module, the test tells you which required key you left out.
 

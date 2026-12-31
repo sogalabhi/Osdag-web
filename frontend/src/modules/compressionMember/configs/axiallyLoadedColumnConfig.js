@@ -54,7 +54,7 @@ export const axiallyLoadedColumnConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     module: KEY_MODULE,
@@ -76,7 +76,7 @@ export const axiallyLoadedColumnConfig = {
     // The two end condition pictures are only pictures.
     end_condition_image_zz: null,
     end_condition_image_yy: null,
-  },
+  }),
 
   getEnd2Values: (end1) => {
     if (end1 === "Fixed") {
@@ -315,7 +315,7 @@ const columnSections = (all, fullList, picked, { inputs }) => {
   return chosen.length ? chosen : whole;
 };
 
-axiallyLoadedColumnConfig.buildSubmissionParams = makePayloadBuilder(axiallyLoadedColumnConfig, {
+axiallyLoadedColumnConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_COMPRESSION_COLUMN, {
   lists: columnSections,
   prefFields: Object.keys(COLUMN_OPTIMIZATION_DEFAULTS),
   skip: [
@@ -336,9 +336,8 @@ axiallyLoadedColumnConfig.buildSubmissionParams = makePayloadBuilder(axiallyLoad
   hook: (params, { inputs }) => ({
     ...params,
     [KEY_OPTIMIZATION_PARA]: String(inputs.optimum_para || "Utilization Ratio"),
-    [KEY_MODULE]: KEY_DISP_COMPRESSION_COLUMN,
   }),
-});
+})(axiallyLoadedColumnConfig);
 
 applyFieldLists(axiallyLoadedColumnConfig);
 

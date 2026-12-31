@@ -47,7 +47,7 @@ These are the same checks that the CI workflow in `.github/workflows/ci.yml` run
 **Everything fast, in one command** (before a push):
 
 ```bash
-scripts/pre-push.sh             # ESLint, Vitest, ruff (blocking rules), generated keys, key guards, quick backend tests: about 25 s
+scripts/pre-push.sh             # ESLint, type check, Vitest, ruff (blocking rules), generated keys, key guards, quick backend tests: about 25 s
 scripts/pre-push.sh --build     # also the frontend build
 scripts/pre-push.sh --full      # the full backend suite, the build and npm audit, as CI runs them
 ```
@@ -68,11 +68,12 @@ ln -sf "$(git rev-parse --show-toplevel)/scripts/pre-push.sh" "$(git rev-parse -
 cd frontend
 npm ci
 npm run lint
+npm run typecheck
 npm test
 npm run build
 ```
 
-Show a message to the user with a `react-toastify` toast, never `window.alert`; a failed API call throws an `Error` from `apiClient`, and `getThrownErrorMessage` (`frontend/src/utils/apiError.js`) turns it into the text to show. `npm test` runs Vitest. Most tests run in node; the component tests (`*.test.jsx`: `InputSection`, the Additional Inputs dialog and its tabs) run in jsdom with Testing Library, ask for it with a `// @vitest-environment jsdom` comment on the first line, and share the helpers in `frontend/src/test/componentHarness.jsx`. The payload parity tests (`frontend/src/test/payloadParity.test.js`) snapshot what each module's `buildSubmissionParams` sends for its default inputs. If you change a module config on purpose and a snapshot fails, read the diff to confirm the request body changed the way you meant, then update the snapshot with `npm test -- -u` and commit it. `osiLoad.test.js` does the same for loading `.osi` files into a module, `osiSave.test.js` for the design dictionary a module saves (the content of an `.osi` file and of a project's `inputs_json`), and `osiRoundTrip.test.js` for a desktop example opened and saved again; read their diffs the same way.
+Show a message to the user with a `react-toastify` toast, never `window.alert`; a failed API call throws an `Error` from `apiClient`, and `getThrownErrorMessage` (`frontend/src/utils/apiError.js`) turns it into the text to show. `npm run typecheck` runs TypeScript over the module configs and the shared helpers (`frontend/tsconfig.json`; the files stay JavaScript with JSDoc types): a module's request builder that lacks a key its request model requires, or writes one the module does not have, is an error naming the key. `npm test` runs Vitest. Most tests run in node; the component tests (`*.test.jsx`: `InputSection`, the Additional Inputs dialog and its tabs) run in jsdom with Testing Library, ask for it with a `// @vitest-environment jsdom` comment on the first line, and share the helpers in `frontend/src/test/componentHarness.jsx`. The payload parity tests (`frontend/src/test/payloadParity.test.js`) snapshot what each module's `buildSubmissionParams` sends for its default inputs. If you change a module config on purpose and a snapshot fails, read the diff to confirm the request body changed the way you meant, then update the snapshot with `npm test -- -u` and commit it. `osiLoad.test.js` does the same for loading `.osi` files into a module, `osiSave.test.js` for the design dictionary a module saves (the content of an `.osi` file and of a project's `inputs_json`), and `osiRoundTrip.test.js` for a desktop example opened and saved again; read their diffs the same way.
 
 **Backend tests** (pytest with pytest-django, using the `config.settings` module). CI runs them against Postgres and Redis from Docker Compose:
 

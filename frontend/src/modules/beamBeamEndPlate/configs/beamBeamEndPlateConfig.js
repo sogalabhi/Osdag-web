@@ -50,7 +50,7 @@ export const beamBeamEndPlateConfig = {
 
   // Every form field and the core key(s) it feeds; null for a field that feeds none.
   // The test in src/test/coreKeyMap.test.js checks this against what buildSubmissionParams sends.
-  coreKeys: {
+  coreKeys: /** @type {const} */ ({
     ...PREF_CORE_KEYS,
     ...MATERIAL_CORE_KEYS,
     module: KEY_MODULE,
@@ -69,7 +69,7 @@ export const beamBeamEndPlateConfig = {
     // The dock material is Material. The Beam Section tab of Additional Inputs (supported_material) is the
     // supported section's material and the Connector tab (connector_material) is Connector.Material; both are
     // the spread's one-to-one rows, which default to the dock material.
-  },
+  }),
 
   validateInputs: (inputs, extraState, _lists, selectionStates) => {
     const requiredCheck = validateRequiredFields(beamBeamEndPlateConfig.inputSections, inputs, extraState, selectionStates);
@@ -186,7 +186,7 @@ export const beamBeamEndPlateConfig = {
   ]
 };
 
-beamBeamEndPlateConfig.buildSubmissionParams = makePayloadBuilder(beamBeamEndPlateConfig, {
+beamBeamEndPlateConfig.buildSubmissionParams = makePayloadBuilder(KEY_DISP_BB_EP_SPLICE, {
   ...RAW_VALUES,
   skip: ["supporting_material", "detailing_packing_plate", "design_for"],
   hook: (params, { inputs }) => ({
@@ -198,8 +198,7 @@ beamBeamEndPlateConfig.buildSubmissionParams = makePayloadBuilder(beamBeamEndPla
     [KEY_AXIAL]: inputs.load_axial || "0",
     [KEY_MOMENT]: inputs.load_moment || "",
     [KEY_SHEAR]: inputs.load_shear || "",
-    [KEY_MODULE]: KEY_DISP_BB_EP_SPLICE,
   }),
-});
+})(beamBeamEndPlateConfig);
 
 applyFieldLists(beamBeamEndPlateConfig);
