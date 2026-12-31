@@ -5,7 +5,6 @@ import MainContent from "../components/MainContent";
 import { EmailVerificationBanner } from '../components/EmailVerificationBanner';
 import { useAuth } from '../../context/AuthContext';
 import mosLogo from '../../assets/homepage/mos_logo.png';
-import constructSteelLogo from '../../assets/homepage/constructsteel_logo.png';
 import moeLogo from '../../assets/homepage/moe_logo.png';
 import InsdagLogo from '../../assets/homepage/insdag_logo.png';
 
@@ -73,7 +72,6 @@ const Homepage = () => {
                 <div className="flex flex-wrap items-center gap-6">
                   <img src={moeLogo} alt="MOE Logo" className="h-[3rem] md:h-[4.2rem] dark:invert" />
                   <img src={mosLogo} alt="MOS Logo" className="h-[3rem] md:h-[4.2rem] dark:invert" /> 
-                  <img src={constructSteelLogo} alt="Construct Steel Logo" className="h-[1rem] md:h-[1.44rem]" />
                   <img src={InsdagLogo} alt="Insdag Logo" className="h-[3rem] md:h-[4.2rem]" />
                 </div>           
               </div>

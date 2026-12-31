@@ -17,7 +17,7 @@ export const ABOUT_HTML = `
   <p>
     Osdag is developed by the Osdag team at IIT Bombay, beginning under the umbrella of FOSSEE.
     Its development has been supported by the Ministry of Education (MoE), Ministry of Steel (MoS),
-    constructsteel, and INSDAG.
+    and INSDAG.
   </p>
   <p>
     This program comes with ABSOLUTELY NO WARRANTY. This is free software, and you are welcome to
@@ -212,7 +212,6 @@ Siddhartha Ghosh, Professor, Dept. of Civil Engineering, IIT Bombay, Mumbai
 
 export const ACKNOWLEDGEMENTS = [
   { name: "Department of Civil Engineering, IIT Bombay", href: "https://www.civil.iitb.ac.in/" },
-  { name: "constructsteel", href: "https://constructsteel.org/" },
   { name: "FOSSEE", href: "https://fossee.in/" },
   { name: "INSDAG", href: "https://insdag.com/" },
   { name: "Ministry of Steel", href: "https://steel.gov.in/" },

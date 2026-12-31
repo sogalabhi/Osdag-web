@@ -2,7 +2,6 @@ import iitbLogo from "../../../assets/homepage/iitb_logo.png";
 import fosseeLogo from "../../../assets/homepage/fossee_logo.png";
 import insdagLogo from "../../../assets/homepage/insdag_logo.png";
 import mosLogo from "../../../assets/homepage/mos_logo.png";
-import constructsteelLogo from "../../../assets/homepage/constructsteel_logo.png";
 
 function Acknowledgement({ name, url, logo }) {
   return (
@@ -37,12 +36,6 @@ export default function AcknowledgementsTab() {
         name="Department of Civil Engineering, IIT Bombay"
         url="https://www.civil.iitb.ac.in/"
         logo={iitbLogo}
-      />
-
-      <Acknowledgement
-        name="constructsteel"
-        url="https://constructsteel.org/"
-        logo={constructsteelLogo}
       />
 
       <Acknowledgement
