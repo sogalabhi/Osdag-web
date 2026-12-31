@@ -180,6 +180,20 @@ describe("FirebaseAuthService", () => {
     expect(result.emailVerified).toBe(true);
   });
 
+  it("gets a new token when a reload finds the email verified, and only then", async () => {
+    const user = firebaseUser({ emailVerified: false });
+    auth.currentUser = user;
+    await service.reloadUser();
+    expect(user.getIdToken).not.toHaveBeenCalled();
+
+    user.reload.mockImplementation(async () => {
+      user.emailVerified = true;
+    });
+    await service.reloadUser();
+    await service.reloadUser();
+    expect(user.getIdToken.mock.calls).toEqual([[true]]);
+  });
+
   it("describes known provider errors and falls back to the error message", () => {
     expect(service.describeError({ code: "auth/wrong-password" })).toContain("Incorrect password");
     expect(service.describeError({ message: "Something else" })).toBe("Something else");

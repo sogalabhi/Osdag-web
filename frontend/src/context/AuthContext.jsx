@@ -12,6 +12,10 @@ import { syncUserWithToken } from "../datasources/userDataSource";
 
 const AuthContext = createContext(null);
 
+/** Keep the current object when nothing changed, so a periodic re-read does not re-run effects. */
+const sameUserOr = (next) => (current) =>
+  current && next && Object.keys(next).every((key) => current[key] === next[key]) ? current : next;
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -40,7 +44,7 @@ export const AuthProvider = ({ children }) => {
   /** Re-read the provider user, for example after the email is verified. */
   const refreshUser = useCallback(async () => {
     const refreshed = await authService.reloadUser();
-    setUser(refreshed);
+    setUser(sameUserOr(refreshed));
     return refreshed;
   }, []);
 

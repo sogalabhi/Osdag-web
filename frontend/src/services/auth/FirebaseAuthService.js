@@ -103,7 +103,11 @@ export class FirebaseAuthService extends AuthService {
   async reloadUser() {
     const user = auth.currentUser;
     if (!user) return null;
+    const wasVerified = user.emailVerified;
     await user.reload();
+    // The ID token carries `email_verified`, and the backend checks that claim: without a new
+    // token it would keep refusing a newly verified user until the old one expires.
+    if (!wasVerified && user.emailVerified) await this.getIdToken(true);
     return toAuthUser(auth.currentUser);
   }
 

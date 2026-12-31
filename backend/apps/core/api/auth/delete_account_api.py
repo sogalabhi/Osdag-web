@@ -27,11 +27,15 @@ class DeleteAccountAPIView(APIView):
         subject = user.username  # The provider subject is stored as the username
         user_email = user.email
 
-        # 1. Delete from the configured authentication provider. A provider
-        # failure is reported: deleting only one side would leave the account
-        # inconsistent, so the database rows are kept for a retry.
+        # The provider account goes last, inside the transaction: if it cannot be deleted the
+        # rows are rolled back, and if the rows cannot be deleted the user can still sign in
+        # and try again.
         try:
-            get_auth_provider().delete_user(subject)
+            with transaction.atomic():
+                if user_email:
+                    Project.objects.filter(user_email=user_email).delete()
+                user.delete()
+                get_auth_provider().delete_user(subject)
         except AuthProviderError:
             logger.exception("Provider-side account deletion failed for %s", subject)
             return error_response(
@@ -40,29 +44,17 @@ class DeleteAccountAPIView(APIView):
                 status.HTTP_502_BAD_GATEWAY,
                 success=False,
             )
+        except Exception:
+            return internal_error_response("Error deleting account", success=False)
 
         # The provider account is gone; never let a cached identity keep it alive.
         invalidate_subject(subject)
 
-        # 2. Hard delete user's projects and Django user record
-        try:
-            with transaction.atomic():
-                if user_email:
-                    Project.objects.filter(user_email=user_email).delete()
-                user.delete()
-
-            logger.info(
-                "Deleted Django user account and associated data for %s (subject: %s)",
-                user_email,
-                subject,
-            )
-            return Response(
-                {
-                    "success": True,
-                    "message": "Account and all associated data deleted successfully.",
-                },
-                status=status.HTTP_200_OK,
-            )
-
-        except Exception:
-            return internal_error_response("Error deleting account", success=False)
+        logger.info("Deleted the account and associated data of subject %s", subject)
+        return Response(
+            {
+                "success": True,
+                "message": "Account and all associated data deleted successfully.",
+            },
+            status=status.HTTP_200_OK,
+        )

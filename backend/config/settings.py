@@ -289,10 +289,7 @@ def _num_proxies() -> int:
 # Authentication provider. Application code resolves this dotted path through
 # apps.core.auth.factory.get_auth_provider(); switching providers is a settings
 # change plus a new AuthProvider implementation.
-AUTH_PROVIDER = os.getenv(
-    "AUTH_PROVIDER",
-    "apps.core.auth.providers.firebase.FirebaseProvider",
-)
+AUTH_PROVIDER = os.getenv("AUTH_PROVIDER") or "apps.core.auth.providers.firebase.FirebaseProvider"
 # Optional explicit path to the Firebase service-account JSON. When empty the
 # provider checks the historical locations under backend/.
 FIREBASE_CREDENTIALS_PATH = os.getenv("FIREBASE_CREDENTIALS_PATH", "")

@@ -17,6 +17,7 @@ vi.mock("../services/auth", async () => {
 
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { authService } from "../services/auth";
+import { AuthUser } from "../services/auth/AuthUser";
 import { syncUserWithToken } from "../datasources/userDataSource";
 
 const wrapper = ({ children }) => <AuthProvider>{children}</AuthProvider>;
@@ -62,6 +63,22 @@ describe("AuthContext", () => {
     expect(result.current.user.emailVerified).toBe(false);
     expect(result.current.isGuest).toBe(false);
     expect(result.current.canCreateProjects).toBe(false);
+  });
+
+  it("keeps the same user object when a re-read finds no change", async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.signUp("new@example.com", "secret");
+    });
+    const before = result.current.user;
+
+    authService.currentUser = new AuthUser({ ...before });
+    await act(async () => {
+      await result.current.refreshUser();
+    });
+
+    expect(result.current.user).toBe(before);
   });
 
   it("re-reads the provider user after verification without a reload", async () => {

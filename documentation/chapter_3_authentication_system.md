@@ -122,10 +122,11 @@ these permissions.
 
 `DELETE /api/auth/delete-account/` uses the configured provider:
 
-1. `get_auth_provider().delete_user(subject)`. If the provider cannot delete the account the endpoint
-   returns `502` with code `provider_error` and keeps the database rows for a retry.
+1. In one transaction, the user's projects and Django user are hard-deleted and then
+   `get_auth_provider().delete_user(subject)` runs. If the provider cannot delete the account the rows
+   are rolled back and the endpoint returns `502` with code `provider_error`. If the rows cannot be
+   deleted the provider is not called, so the user can still sign in and try again.
 2. `identity_cache.invalidate_subject(subject)` drops every cached credential for that user.
-3. The user's projects and Django user are hard-deleted in one transaction.
 
 Deleting a Firebase user that is already gone is treated as success (idempotent provider cleanup).
 
@@ -188,9 +189,9 @@ To encourage immediate engineering exploration, Osdag-Web implements a zero-barr
 
 * **The Problem:** Deleting a user directly in the provider used to leave the Django `User`,
   `UserAccount` and `Project` rows behind.
-* **Resolution:** The authenticated `DELETE /api/auth/delete-account/` endpoint deletes the provider
-  account first, invalidates cached identities, and then removes the Django rows. A provider failure is
-  reported and the local rows are kept so the operation can be retried. Deleting an account only in the
+* **Resolution:** The authenticated `DELETE /api/auth/delete-account/` endpoint removes the Django
+  rows and the provider account in one transaction and then invalidates cached identities. A failure on
+  either side is reported and leaves both in place so the operation can be retried. Deleting an account only in the
   provider console still bypasses this path; a provider-side webhook remains the future work for that
   case.
 

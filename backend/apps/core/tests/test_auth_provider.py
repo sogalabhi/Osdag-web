@@ -368,6 +368,23 @@ def test_delete_account_keeps_local_rows_when_the_provider_fails():
     assert User.objects.filter(pk=user.pk).exists()
 
 
+def test_delete_account_keeps_the_provider_account_when_the_rows_cannot_be_deleted(monkeypatch):
+    """The user must still be able to sign in and try again."""
+    user = User.objects.create_user(username="uid-del", email="del@example.com")
+    monkeypatch.setattr(User, "delete", raiser(RuntimeError("database down")))
+
+    with fake_auth_provider() as provider:
+        provider.add_token("tok", subject="uid-del", email="del@example.com", email_verified=True)
+
+        response = APIClient().delete(DELETE_URL, HTTP_AUTHORIZATION="Bearer tok")
+
+        assert response.status_code == 500
+        assert provider.deleted_subjects == []
+        assert identity_cache.get("tok") is not None
+
+    assert User.objects.filter(pk=user.pk).exists()
+
+
 # Non-DRF helpers --------------------------------------------------------------------------
 
 

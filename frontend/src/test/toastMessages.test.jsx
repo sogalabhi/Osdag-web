@@ -8,7 +8,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
-vi.mock("../utils/auth", () => ({ isGuestUser: () => false }));
+vi.mock("../context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "test", emailVerified: true }, loading: false, isGuest: false }) }));
 
 import { toast } from "react-toastify";
 
