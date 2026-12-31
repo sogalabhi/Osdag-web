@@ -10,26 +10,17 @@ import {
   KEY_CONNECTOR_MATERIAL,
   KEY_D,
   KEY_DISP_HEADERPLATE,
-  KEY_DP_BOLT_HOLE_TYPE,
-  KEY_DP_BOLT_SLIP_FACTOR,
-  KEY_DP_BOLT_TYPE,
-  KEY_DP_DESIGN_METHOD,
-  KEY_DP_DETAILING_CORROSIVE_INFLUENCES,
-  KEY_DP_DETAILING_EDGE_TYPE,
-  KEY_DP_DETAILING_GAP,
-  KEY_DP_WELD_FAB,
-  KEY_DP_WELD_MATERIAL_G_O,
   KEY_GRD,
   KEY_MATERIAL,
   KEY_MODULE,
   KEY_PLATETHK,
   KEY_SHEAR,
   KEY_SUPTDSEC,
-  KEY_SUPTDSEC_MATERIAL,
   KEY_SUPTNGSEC,
-  KEY_SUPTNGSEC_MATERIAL,
   KEY_TYP,
 } from "../../../../constants/generated/coreKeys";
+import { makePayloadBuilder } from "../../../shared/utils/buildPayload";
+import { SHEAR_BUILDER, withShearSections } from "../../../shared/utils/shearPayload";
 import { applyFieldLists } from "../../../shared/utils/fieldLists";
 export const endPlateConfig = {
   designType: KEY_DISP_HEADERPLATE,
@@ -100,42 +91,6 @@ export const endPlateConfig = {
     return { isValid: true };
   },
 
-  buildSubmissionParams: (inputs, allSelected, lists) => {
-    // Ensure plate thickness list is always List[str]
-    const toStrList = (arr = []) => (Array.isArray(arr) ? arr.map((v) => `${v}`) : []);
-    const plateList = allSelected.plate_thickness
-      ? toStrList(lists.thicknessList)
-      : toStrList(inputs.plate_thickness);
-
-    const connectivity = inputs.connectivity;
-    const params = {
-      [KEY_DP_BOLT_HOLE_TYPE]: inputs.bolt_hole_type,
-      [KEY_D]: allSelected.bolt_diameter ? lists.boltDiameterList : inputs.bolt_diameter,
-      [KEY_GRD]: allSelected.bolt_grade ? lists.propertyClassList : inputs.bolt_grade,
-      [KEY_DP_BOLT_SLIP_FACTOR]: inputs.bolt_slip_factor,
-      [KEY_DP_BOLT_TYPE]: inputs.bolt_tension_type,
-      [KEY_TYP]: inputs.bolt_type, // No need for replaceAll now
-      [KEY_CONN]: connectivity,
-      [KEY_CONNECTOR_MATERIAL]: inputs.connector_material,
-      [KEY_DP_DESIGN_METHOD]: inputs.design_method,
-      [KEY_DP_DETAILING_CORROSIVE_INFLUENCES]: inputs.detailing_corr_status,
-      [KEY_DP_DETAILING_EDGE_TYPE]: inputs.detailing_edge_type,
-      [KEY_DP_DETAILING_GAP]: inputs.detailing_gap,
-      [KEY_AXIAL]: inputs.load_axial || "0",
-      [KEY_SHEAR]: inputs.load_shear || "",
-      [KEY_MATERIAL]: inputs.material,
-      [KEY_SUPTDSEC]: connectivity === "Beam-Beam" ? inputs.secondary_beam : inputs.beam_section,
-      [KEY_SUPTDSEC_MATERIAL]: inputs.supported_material,
-      [KEY_SUPTNGSEC]: connectivity === "Beam-Beam" ? inputs.primary_beam : inputs.column_section,
-      [KEY_SUPTNGSEC_MATERIAL]: inputs.supporting_material,
-      [KEY_MODULE]: KEY_DISP_HEADERPLATE,
-      [KEY_DP_WELD_FAB]: inputs.weld_fab,
-      [KEY_DP_WELD_MATERIAL_G_O]: inputs.weld_material_grade,
-      [KEY_PLATETHK]: plateList,
-    };
-    return params;
-  },
-
   inputSections: [
     {
       title: "Connecting Members",
@@ -179,5 +134,17 @@ export const endPlateConfig = {
     },
   ],
 };
+
+endPlateConfig.buildSubmissionParams = makePayloadBuilder(endPlateConfig, {
+  ...SHEAR_BUILDER,
+  hook: (params, { inputs }) => ({
+    ...withShearSections(params, inputs, inputs.connectivity === "Beam-Beam"),
+    [KEY_AXIAL]: inputs.load_axial || "0",
+    [KEY_SHEAR]: inputs.load_shear || "",
+    // The core takes the plate thicknesses as text.
+    [KEY_PLATETHK]: Array.isArray(params[KEY_PLATETHK]) ? params[KEY_PLATETHK].map((value) => `${value}`) : [],
+    [KEY_MODULE]: KEY_DISP_HEADERPLATE,
+  }),
+});
 
 applyFieldLists(endPlateConfig);

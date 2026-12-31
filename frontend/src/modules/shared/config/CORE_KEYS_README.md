@@ -3,6 +3,8 @@
 Every module config lists, for each form field, the core key(s) it feeds. This is the single, tested place that says "this field is that core key". The `.osi` loader reads it backwards (`utils/designDictionary.js`, `fromDesignDictionary`): a core key in a design dictionary fills every field that declares it. It also builds the Additional Inputs sync and defaults requests (`utils/prefSyncKeys.js`): form state to core keys and the module id out, and the answer back to field names.
 Every module config lists, for each form field, the core key(s) it feeds. This is the single, tested place that says "this field is that core key". The `.osi` loader reads it backwards (`utils/designDictionary.js`, `fromDesignDictionary`): a core key in a design dictionary fills every field that declares it. The save reads it forwards (`toDesignDictionary` in `utils/osiSave.js`): an Additional Inputs override the design request does not carry is written under the core key its field declares. Declaring it changes no wire body.
 
+The request builder (`makePayloadBuilder` in `utils/buildPayload.js`) reads the same table: a field declared with one core key is written under it, unless the module lists it in `skip`. A field declared with an array or `null` is left to the module's `hook`.
+
 ## Format
 
 ```js

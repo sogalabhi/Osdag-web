@@ -11,11 +11,12 @@
  * - any other field: its value as text.
  *
  * A module with exceptions passes `options`:
- * - `skip`: form fields the builder leaves to the hook (fields that share a core key, or that a
- *   condition decides);
+ * - `skip`: form fields the builder leaves alone: those the module does not send, and those the hook
+ *   writes (fields that share a core key, or that a condition decides);
+ * - `prefFields`: the module's own Additional Inputs fields, written like the shared ones;
  * - `plain` and `pref`: how a value of the other fields / of the Additional Inputs fields is written
  *   (`String` and `prefText` by default);
- * - `lists`: how a customizable field is written, `(all, fullList, picked) => list`;
+ * - `lists`: how a customizable field is written, `(all, fullList, picked, { field, inputs }) => list`;
  * - `hook(params, context)`: gets the request built so far and `{ inputs, allSelected, lists,
  *   extraState }`, and returns the request to send.
  */
@@ -45,6 +46,12 @@ const fieldsOf = (config) =>
     (config.inputSections || []).flatMap((section) => section.fields || []).map((field) => [field.key, field]),
   );
 
+/** A value as the form holds it. */
+export const asIs = (value) => value;
+
+/** The options of a module that sends its values and lists as the form holds them. */
+export const RAW_VALUES = { plain: asIs, pref: asIs, lists: rawListValue };
+
 /** The whole option list of a customizable field. */
 export const fullListOf = (field, inputs, lists) => {
   if (typeof field.getDynamicDataSource === "function") return field.getDynamicDataSource(inputs, lists) || [];
@@ -52,8 +59,9 @@ export const fullListOf = (field, inputs, lists) => {
 };
 
 export function makePayloadBuilder(config, options = {}) {
-  const { skip = [], plain = String, pref = prefText, lists: listWriter = listValue, hook } = options;
+  const { skip = [], prefFields = [], plain = String, pref = prefText, lists: listWriter = listValue, hook } = options;
   const skipped = new Set(skip);
+  const prefs = new Set([...PREF_FIELDS, ...prefFields]);
   const fields = fieldsOf(config);
 
   return (inputs, allSelected = {}, lists = {}, extraState = {}) => {
@@ -62,8 +70,9 @@ export function makePayloadBuilder(config, options = {}) {
       if (typeof coreKey !== "string" || skipped.has(formKey)) continue;
       const field = fields[formKey];
       if (field?.selectionKey) {
-        params[coreKey] = listWriter(allSelected[formKey], fullListOf(field, inputs, lists), inputs[formKey]);
-      } else if (PREF_FIELDS.has(formKey)) {
+        const context = { field: formKey, inputs };
+        params[coreKey] = listWriter(allSelected[formKey], fullListOf(field, inputs, lists), inputs[formKey], context);
+      } else if (prefs.has(formKey)) {
         params[coreKey] = pref(inputs[formKey]);
       } else {
         params[coreKey] = plain(inputs[formKey]);

@@ -27,7 +27,8 @@ import {
 
 import { validateRequiredFields } from '../../../shared/utils/validation';
 import { MATERIAL_CORE_KEYS, PREF_CORE_KEYS } from "../../../shared/config/prefCoreKeys";
-import { prefText } from "../../../shared/utils/prefValue";
+import { makePayloadBuilder } from "../../../shared/utils/buildPayload";
+import { FLEXURE_OPTIMIZATION_DEFAULTS } from "../../../shared/config/prefOptions";
 import { applyFieldLists } from "../../../shared/utils/fieldLists";
 export const simplySupportedBeamConfig = {
   defaultProjectName: "Simply Supported Beam Design",
@@ -126,40 +127,6 @@ export const simplySupportedBeamConfig = {
     }
     
     return { isValid: true };
-  },
-
-  buildSubmissionParams: (inputs, allSelected, lists) => {
-
-    const dynamicSectionList = simplySupportedBeamConfig.getDynamicSectionList(
-      inputs.section_profile,
-      lists.beamList,
-      lists.columnList
-    );
-
-    return {
-      [KEY_MODULE]: KEY_DISP_FLEXURE,
-      [KEY_SEC_PROFILE]: String(inputs.section_profile),
-      [KEY_SECSIZE]: allSelected.section_designation
-        ? dynamicSectionList
-        : (Array.isArray(inputs.section_designation)
-          ? inputs.section_designation
-          : [inputs.section_designation || ""]),
-      [KEY_MATERIAL]: String(inputs.material),
-      [KEY_SEC_MATERIAL]: prefText(inputs.supporting_material),
-      [KEY_DP_DESIGN_METHOD]: prefText(inputs.design_method),
-      [KEY_ALLOW_CLASS]: prefText(inputs.allowable_class),
-      [KEY_EFFECTIVE_AREA_PARA]: prefText(inputs.effective_area_parameter),
-      [KEY_LENGTH_OVERWRITE]: prefText(inputs.length_overwrite),
-      [KEY_BEARING_LENGTH]: prefText(inputs.bearing_length),
-      [KEY_SHEAR]: String(inputs.shear_force),
-      [KEY_MOMENT]: String(inputs.bending_moment),
-      [KEY_LENGTH]: String(inputs.member_length),
-      [KEY_DESIGN_TYPE_FLEXURE]: String(inputs.beam_support_type),
-      [KEY_SUPPORT]: "Simply Supported", // Fixed value for simply supported beams
-      [KEY_TORSIONAL_RES]: String(inputs.torsional_restraint),
-      [KEY_WARPING_RES]: String(inputs.warping_restraint),
-      [KEY_LOAD]: prefText(inputs.loading_condition),
-    };
   },
 
   inputSections: [
@@ -261,5 +228,35 @@ export const simplySupportedBeamConfig = {
     },
   ],
 }; 
+
+// The designations picked, or the whole list of the profile.
+const beamSections = (all, fullList, picked) => {
+  if (all) return fullList;
+  return Array.isArray(picked) ? picked : [picked || ""];
+};
+
+simplySupportedBeamConfig.buildSubmissionParams = makePayloadBuilder(simplySupportedBeamConfig, {
+  lists: beamSections,
+  prefFields: Object.keys(FLEXURE_OPTIMIZATION_DEFAULTS),
+  skip: [
+    "bolt_tension_type",
+    "bolt_hole_type",
+    "bolt_slip_factor",
+    "weld_fab",
+    "weld_material_grade",
+    "detailing_edge_type",
+    "detailing_gap",
+    "detailing_corr_status",
+    "detailing_packing_plate",
+    "design_for",
+    "connector_material",
+    "supported_material",
+  ],
+  hook: (params) => ({
+    ...params,
+    [KEY_SUPPORT]: "Simply Supported", // Fixed value for simply supported beams
+    [KEY_MODULE]: KEY_DISP_FLEXURE,
+  }),
+});
 
 applyFieldLists(simplySupportedBeamConfig);

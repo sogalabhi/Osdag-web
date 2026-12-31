@@ -1,27 +1,22 @@
 import {
-    KEY_MODULE, KEY_MATERIAL, KEY_AXIAL, KEY_AXIAL_FORCE, KEY_DP_DETAILING_EDGE_TYPE,
-    KEY_PLATE1_THICKNESS, KEY_PLATE2_THICKNESS, KEY_PLATE_WIDTH, KEY_WELD_SIZE,
-    KEY_COVER_PLATE, KEY_DISP_COVER_PLT, KEY_DP_DETAILING_PACKING_PLATE,
-    KEY_DISP_PLATE1_THICKNESS, KEY_DISP_PLATE_WIDTH, KEY_DP_BOLT_SLIP_FACTOR,
-    KEY_DISP_PLATE2_THICKNESS, KEY_D, KEY_TYP, KEY_GRD, KEY_DP_BOLT_HOLE_TYPE,
-    KEY_DP_BOLT_TYPE, KEY_DESIGN_FOR, KEY_DISP_WELD_SIZE,
-    KEY_DP_WELD_TYPE, KEY_DP_WELD_FAB, KEY_DP_WELD_MATERIAL_G_O,
+    KEY_MODULE, KEY_AXIAL, KEY_AXIAL_FORCE, KEY_PLATE1_THICKNESS,
+    KEY_PLATE2_THICKNESS, KEY_PLATE_WIDTH, KEY_WELD_SIZE, KEY_COVER_PLATE,
+    KEY_DISP_COVER_PLT, KEY_DISP_PLATE1_THICKNESS, KEY_DISP_PLATE_WIDTH, KEY_DISP_PLATE2_THICKNESS,
+    KEY_D, KEY_TYP, KEY_GRD, KEY_DESIGN_FOR,
+    KEY_DISP_WELD_SIZE, KEY_DP_WELD_TYPE, KEY_DP_WELD_FAB,
 } from "../../../constants/generated/coreKeys";
 import { validateSimpleConnectionInputs } from "./validation";
 import { validateRequiredFields } from "../../shared/utils/validation";
 import { MATERIAL_CORE_KEYS, PREF_CORE_KEYS } from "../../shared/config/prefCoreKeys";
 import { prefText } from "../../shared/utils/prefValue";
+import { listValue, makePayloadBuilder } from "../../shared/utils/buildPayload";
 import { applyFieldLists } from "../../shared/utils/fieldLists";
 
-function getArrayParam(allSelectedFlag, fullList, selectedList) {
-    if (allSelectedFlag) {
-        const list = Array.isArray(fullList) && fullList.length ? fullList : (Array.isArray(selectedList) ? selectedList : []);
-        return list.filter(item => item !== "All");
-    }
-    if (Array.isArray(selectedList)) {
-        return selectedList.filter(item => item !== "All");
-    }
-    return [selectedList].filter(item => item !== "All");
+// "All" before the list has loaded sends the values picked so far, when they are a list.
+function listOrPicked(all, fullList, picked) {
+    const notLoaded = all && !fullList?.length;
+    if (notLoaded && !Array.isArray(picked)) return [];
+    return listValue(all && !notLoaded, fullList, picked);
 }
 
 // Shared shape for the 4 SimpleConnection bolted configs (butt/lap joint bolted).
@@ -69,25 +64,6 @@ export function makeSimpleConnectionBoltedConfig({ defaultProjectName, designTyp
             connector_material: null,
             ...(hasCoverPlate ? { cover_plate: KEY_COVER_PLATE } : {}),
         },
-
-        buildSubmissionParams: (inputs, allSelected, lists) => ({
-            [KEY_MODULE]: designType,
-            [KEY_PLATE1_THICKNESS]: String(inputs.plate1_thickness),
-            [KEY_PLATE2_THICKNESS]: String(inputs.plate2_thickness),
-            [KEY_PLATE_WIDTH]: String(inputs.plate_width),
-            [KEY_MATERIAL]: String(inputs.material),
-            ...(hasCoverPlate ? { [KEY_COVER_PLATE]: String(inputs.cover_plate) } : {}),
-            ...(hasCoverPlate ? { [KEY_DP_DETAILING_PACKING_PLATE]: prefText(inputs.detailing_packing_plate) } : {}),
-            [KEY_AXIAL]: String(inputs.axial_force || "0"),
-            [KEY_D]: getArrayParam(allSelected.bolt_diameter, lists.boltDiameterList, inputs.bolt_diameter),
-            [KEY_GRD]: getArrayParam(allSelected.bolt_grade, lists.propertyClassList, inputs.bolt_grade),
-            [KEY_TYP]: String(inputs.bolt_type),
-            [KEY_DP_BOLT_HOLE_TYPE]: prefText(inputs.bolt_hole_type),
-            [KEY_DP_BOLT_SLIP_FACTOR]: prefText(inputs.bolt_slip_factor),
-            [KEY_DP_DETAILING_EDGE_TYPE]: prefText(inputs.detailing_edge_type),
-            [KEY_DP_BOLT_TYPE]: prefText(inputs.bolt_tension_type),
-            [KEY_DESIGN_FOR]: String(inputs.design_for),
-        }),
 
         inputSections: [
             {
@@ -157,6 +133,27 @@ export function makeSimpleConnectionBoltedConfig({ defaultProjectName, designTyp
         ],
     };
 
+    config.buildSubmissionParams = makePayloadBuilder(config, {
+        lists: listOrPicked,
+        skip: [
+            "weld_fab",
+            "weld_material_grade",
+            "detailing_gap",
+            "detailing_corr_status",
+            "design_method",
+            "design_for",
+            "supported_material",
+            "supporting_material",
+            ...(hasCoverPlate ? [] : ["detailing_packing_plate"]),
+        ],
+        hook: (params, { inputs }) => ({
+            ...params,
+            [KEY_MODULE]: designType,
+            [KEY_AXIAL]: String(inputs.axial_force || "0"),
+            [KEY_DESIGN_FOR]: String(inputs.design_for),
+        }),
+    });
+
     config.validateInputs = (inputs, extraState, _lists, selectionStates) => {
         const requiredCheck = validateRequiredFields(config.inputSections, inputs, extraState, selectionStates);
         if (!requiredCheck.isValid) return requiredCheck;
@@ -209,22 +206,6 @@ export function makeSimpleConnectionWeldedConfig({ defaultProjectName, designTyp
             ...(hasCoverPlate ? { cover_plate: KEY_COVER_PLATE } : {}),
         },
 
-        buildSubmissionParams: (inputs, allSelected, lists) => ({
-            [KEY_MODULE]: designType,
-            [KEY_PLATE1_THICKNESS]: String(inputs.plate1_thickness),
-            [KEY_PLATE2_THICKNESS]: String(inputs.plate2_thickness),
-            [KEY_PLATE_WIDTH]: String(inputs.plate_width),
-            [KEY_MATERIAL]: String(inputs.material),
-            ...(hasCoverPlate ? { [KEY_COVER_PLATE]: String(inputs.cover_plate) } : {}),
-            [KEY_AXIAL]: String(inputs.axial_force || "0"),
-            [KEY_WELD_SIZE]: getArrayParam(allSelected.weld_size, lists.weldSizeList, inputs.weld_size),
-            [KEY_DESIGN_FOR]: String(inputs.design_for),
-            [KEY_DP_WELD_TYPE]: prefText(inputs.weld_fab),
-            [KEY_DP_WELD_MATERIAL_G_O]: prefText(inputs.weld_material_grade),
-            [KEY_DP_DETAILING_EDGE_TYPE]: prefText(inputs.detailing_edge_type),
-            ...(hasCoverPlate ? { [KEY_DP_DETAILING_PACKING_PLATE]: prefText(inputs.detailing_packing_plate) } : {}),
-        }),
-
         inputSections: [
             {
                 title: "Connecting Members",
@@ -275,6 +256,29 @@ export function makeSimpleConnectionWeldedConfig({ defaultProjectName, designTyp
             }
         ],
     };
+
+    config.buildSubmissionParams = makePayloadBuilder(config, {
+        lists: listOrPicked,
+        skip: [
+            "bolt_tension_type",
+            "bolt_hole_type",
+            "bolt_slip_factor",
+            "detailing_gap",
+            "detailing_corr_status",
+            "design_method",
+            "design_for",
+            "supported_material",
+            "supporting_material",
+            ...(hasCoverPlate ? [] : ["detailing_packing_plate"]),
+        ],
+        hook: (params, { inputs }) => ({
+            ...params,
+            [KEY_MODULE]: designType,
+            [KEY_AXIAL]: String(inputs.axial_force || "0"),
+            [KEY_DESIGN_FOR]: String(inputs.design_for),
+            [KEY_DP_WELD_TYPE]: prefText(inputs.weld_fab),
+        }),
+    });
 
     config.validateInputs = (inputs, extraState, _lists, selectionStates) => {
         const requiredCheck = validateRequiredFields(config.inputSections, inputs, extraState, selectionStates);

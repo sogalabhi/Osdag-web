@@ -7,32 +7,20 @@ import {
   CONN_CWBW,
   KEY_AXIAL,
   KEY_CONN,
-  KEY_CONNECTOR_MATERIAL,
   KEY_D,
   KEY_DISP_BCENDPLATE,
-  KEY_DP_BOLT_HOLE_TYPE,
-  KEY_DP_BOLT_SLIP_FACTOR,
-  KEY_DP_BOLT_TYPE,
-  KEY_DP_DESIGN_METHOD,
-  KEY_DP_DETAILING_CORROSIVE_INFLUENCES,
-  KEY_DP_DETAILING_EDGE_TYPE,
-  KEY_DP_DETAILING_GAP,
-  KEY_DP_WELD_FAB,
-  KEY_DP_WELD_MATERIAL_G_O,
   KEY_ENDPLATE_TYPE,
   KEY_GRD,
-  KEY_MATERIAL,
   KEY_MODULE,
   KEY_MOMENT,
   KEY_PLATETHK,
   KEY_SHEAR,
   KEY_SUPTDSEC,
-  KEY_SUPTDSEC_MATERIAL,
   KEY_SUPTNGSEC,
-  KEY_SUPTNGSEC_MATERIAL,
   KEY_TYP,
   KEY_WELD_TYPE,
 } from "../../../constants/generated/coreKeys";
+import { RAW_VALUES, makePayloadBuilder } from "../../shared/utils/buildPayload";
 import { applyFieldLists } from "../../shared/utils/fieldLists";
 export const beamToColumnEndPlateConfig = {
   defaultProjectName: "Beam to Column End Plate Connection",
@@ -86,37 +74,6 @@ export const beamToColumnEndPlateConfig = {
       return { isValid: false, message: "Please input all the fields" };
     }
     return { isValid: true };
-  },
-  buildSubmissionParams: (inputs, allSelected, lists) => {
-    return {
-      [KEY_DP_BOLT_HOLE_TYPE]: inputs.bolt_hole_type,
-      [KEY_D]: allSelected.bolt_diameter ? lists.boltDiameterList : inputs.bolt_diameter,
-      [KEY_GRD]: allSelected.bolt_grade ? lists.propertyClassList : inputs.bolt_grade,
-      [KEY_DP_BOLT_SLIP_FACTOR]: inputs.bolt_slip_factor,
-      [KEY_DP_BOLT_TYPE]: inputs.bolt_tension_type,
-      [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
-      [KEY_CONN]: inputs.connectivity,
-      [KEY_ENDPLATE_TYPE]: inputs.endPlateType || "Flushed - Reversible Moment",
-      [KEY_PLATETHK]: allSelected.plate_thickness 
-        ? lists.thicknessList : inputs.plate_thickness,
-      [KEY_CONNECTOR_MATERIAL]: inputs.connector_material,
-      [KEY_DP_DESIGN_METHOD]: inputs.design_method,
-      [KEY_DP_DETAILING_CORROSIVE_INFLUENCES]: inputs.detailing_corr_status,
-      [KEY_DP_DETAILING_EDGE_TYPE]: inputs.detailing_edge_type,
-      [KEY_DP_DETAILING_GAP]: inputs.detailing_gap,
-      [KEY_AXIAL]: inputs.load_axial || "0",
-      [KEY_MOMENT]: inputs.load_moment || "",
-      [KEY_SHEAR]: inputs.load_shear || "",
-      [KEY_MATERIAL]: inputs.material,
-      [KEY_SUPTDSEC]: inputs.beam_section,
-      [KEY_SUPTDSEC_MATERIAL]: inputs.supported_material,
-      [KEY_SUPTNGSEC]: inputs.column_section,
-      [KEY_SUPTNGSEC_MATERIAL]: inputs.supporting_material,
-      [KEY_DP_WELD_FAB]: inputs.weld_fab,
-      [KEY_DP_WELD_MATERIAL_G_O]: inputs.weld_material_grade,
-      [KEY_WELD_TYPE]: inputs.weld_type,
-      [KEY_MODULE]: KEY_DISP_BCENDPLATE,
-    };
   },
   inputSections: [
     {
@@ -231,5 +188,19 @@ export const beamToColumnEndPlateConfig = {
     }
   ]
 };
+
+beamToColumnEndPlateConfig.buildSubmissionParams = makePayloadBuilder(beamToColumnEndPlateConfig, {
+  ...RAW_VALUES,
+  skip: ["detailing_packing_plate", "design_for"],
+  hook: (params, { inputs }) => ({
+    ...params,
+    [KEY_ENDPLATE_TYPE]: inputs.endPlateType || "Flushed - Reversible Moment",
+    [KEY_TYP]: inputs.bolt_type.replaceAll("_", " "),
+    [KEY_AXIAL]: inputs.load_axial || "0",
+    [KEY_MOMENT]: inputs.load_moment || "",
+    [KEY_SHEAR]: inputs.load_shear || "",
+    [KEY_MODULE]: KEY_DISP_BCENDPLATE,
+  }),
+});
 
 applyFieldLists(beamToColumnEndPlateConfig);

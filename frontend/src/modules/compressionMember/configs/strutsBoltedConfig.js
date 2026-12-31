@@ -12,16 +12,8 @@ import { validateRequiredFields } from '../../shared/utils/validation';
 import { MATERIAL_CORE_KEYS, PREF_CORE_KEYS } from "../../shared/config/prefCoreKeys";
 import {
   KEY_AXIAL,
-  KEY_CONNECTOR_MATERIAL,
   KEY_D,
   KEY_DISP_STRUT_BOLTED_END_GUSSET,
-  KEY_DP_BOLT_HOLE_TYPE,
-  KEY_DP_BOLT_SLIP_FACTOR,
-  KEY_DP_BOLT_TYPE,
-  KEY_DP_DESIGN_METHOD,
-  KEY_DP_DETAILING_CORROSIVE_INFLUENCES,
-  KEY_DP_DETAILING_EDGE_TYPE,
-  KEY_DP_DETAILING_GAP,
   KEY_END1,
   KEY_END2,
   KEY_GRD,
@@ -36,7 +28,8 @@ import {
   KEY_TYP,
 } from "../../../constants/generated/coreKeys";
 import { WEB_IS_LEG_LOADED } from "../../../constants/generated/webKeys";
-import { prefText } from "../../shared/utils/prefValue";
+import { asIs, makePayloadBuilder } from "../../shared/utils/buildPayload";
+import { strutList } from "./strutLists";
 import { applyFieldLists } from "../../shared/utils/fieldLists";
 export const strutsBoltedConfig = {
   designType: KEY_DISP_STRUT_BOLTED_END_GUSSET,
@@ -137,81 +130,6 @@ export const strutsBoltedConfig = {
       return { isValid: false, message: "Please enter valid Length and Axial Force." };
     }
     return { isValid: true };
-  },
-
-  buildSubmissionParams: (inputs, allSelected, lists) => {
-    // Helper to resolve lists
-    const getList = (key, listName) => {
-      if (allSelected?.[key]) {
-        return lists?.[listName]?.map(item => String(item.value || item.Grade || item)) || [];
-      }
-      const val = inputs[key];
-      if (Array.isArray(val)) return val.map(String);
-      return val ? [String(val)] : [];
-    };
-
-    // Normalize section list items to designation strings (matches All/Customized list patterns elsewhere)
-    const normalizeSectionItem = (item) => {
-      if (item == null) return "";
-      if (typeof item === "string") return item.trim();
-      return String(
-        item.designation ?? item.Designation ?? item.value ?? item.Grade ?? item
-      ).trim();
-    };
-    const normalizeSectionList = (list) => {
-      if (!Array.isArray(list)) return [];
-      return list.map(normalizeSectionItem).filter((s) => s !== "");
-    };
-
-    const dynamicSectionList = normalizeSectionList(
-      strutsBoltedConfig.getDynamicSectionList(
-        inputs.section_profile,
-        lists?.angleList,
-        lists?.channelList
-      )
-    );
-
-    const memberDesignation = allSelected?.section_designation
-      ? dynamicSectionList
-      : normalizeSectionList(
-          Array.isArray(inputs.section_designation)
-            ? inputs.section_designation
-            : inputs.section_designation
-              ? [inputs.section_designation]
-              : []
-        );
-
-    return {
-      [KEY_MODULE]: KEY_DISP_STRUT_BOLTED_END_GUSSET,
-      [KEY_SEC_PROFILE]: inputs.section_profile,
-      [KEY_SECSIZE]: memberDesignation,
-
-      [KEY_MATERIAL]: inputs.material,
-      [KEY_SEC_MATERIAL]: prefText(inputs.supported_material),
-
-      [KEY_LENGTH]: String(inputs.length),
-      [KEY_AXIAL]: String(inputs.axial_force),
-
-      [KEY_LOCATION]: inputs.location,
-      [KEY_END1]: inputs.end_condition_1,
-      [KEY_END2]: inputs.end_condition_2,
-      "is_leg_loaded": inputs.is_leg_loaded,
-
-      [KEY_D]: getList("bolt_diameter", "boltDiameterList"),
-      [KEY_GRD]: getList("bolt_grade", "propertyClassList"),
-      [KEY_TYP]: inputs.bolt_type,
-      [KEY_DP_BOLT_HOLE_TYPE]: prefText(inputs.bolt_hole_type),
-      [KEY_DP_BOLT_SLIP_FACTOR]: prefText(inputs.bolt_slip_factor),
-      [KEY_DP_BOLT_TYPE]: prefText(inputs.bolt_tension_type),
-
-      [KEY_CONNECTOR_MATERIAL]: prefText(inputs.connector_material),
-      [KEY_PLATETHK]: getList("plate_thickness", "thicknessList"),
-
-      [KEY_DP_DESIGN_METHOD]: prefText(inputs.design_method),
-      [KEY_DP_DETAILING_CORROSIVE_INFLUENCES]: prefText(inputs.detailing_corr_status),
-      [KEY_DP_DETAILING_EDGE_TYPE]: prefText(inputs.detailing_edge_type),
-      [KEY_DP_DETAILING_GAP]: prefText(inputs.detailing_gap),
-    };
   },
 
   // Helper function to get location options based on profile
@@ -402,5 +320,17 @@ export const strutsBoltedConfig = {
     }
   ]
 };
+
+strutsBoltedConfig.buildSubmissionParams = makePayloadBuilder(strutsBoltedConfig, {
+  plain: asIs,
+  lists: strutList,
+  skip: ["weld_fab", "weld_material_grade", "detailing_packing_plate", "design_for", "supporting_material"],
+  hook: (params, { inputs }) => ({
+    ...params,
+    [KEY_LENGTH]: String(inputs.length),
+    [KEY_AXIAL]: String(inputs.axial_force),
+    [KEY_MODULE]: KEY_DISP_STRUT_BOLTED_END_GUSSET,
+  }),
+});
 
 applyFieldLists(strutsBoltedConfig);

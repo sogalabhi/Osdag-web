@@ -20,7 +20,8 @@ import {
   KEY_SUPPORT_TYPE,
   KEY_SUPPORT_TYPE2,
 } from "../../../../constants/generated/coreKeys";
-import { prefText } from "../../../shared/utils/prefValue";
+import { asIs, listValue, makePayloadBuilder } from "../../../shared/utils/buildPayload";
+import { FLEXURE_OPTIMIZATION_DEFAULTS } from "../../../shared/config/prefOptions";
 import { applyFieldLists } from "../../../shared/utils/fieldLists";
 
 
@@ -110,53 +111,6 @@ export const onCantileverConfig = {
       return { isValid: false, message: "Bending moment must be a positive number" };
     }
     return { isValid: true };
-  },
-
-  buildSubmissionParams: (inputs, allSelected, lists) => {
-    const dynamicSectionList = onCantileverConfig.getDynamicSectionList(
-      inputs.section_profile,
-      lists.beamList,
-      lists.columnList
-    );
-
-    const sectionList = allSelected.section_designation
-      ? dynamicSectionList.filter((item) => item !== "All")
-      : Array.isArray(inputs.section_designation)
-        ? inputs.section_designation.filter((item) => item !== "All")
-        : [inputs.section_designation].filter(Boolean);
-
-    return {
-      // Module identification
-      [KEY_MODULE]: KEY_DISP_FLEXURE2,
-
-      // Section
-      [KEY_SEC_PROFILE]: inputs.section_profile || "Beams and Columns",
-      [KEY_SECSIZE]: sectionList,
-
-      // Material
-      [KEY_MATERIAL]: inputs.material || "",
-      [KEY_SEC_MATERIAL]: prefText(inputs.supporting_material),
-
-      // Cantilever-specific restraints
-      [KEY_DESIGN_TYPE_FLEXURE]: inputs.support_type || "Major Laterally Supported",
-      [KEY_SUPPORT_TYPE]: inputs.support_restraint || "Continuous, with lateral restraint to top flange",
-      [KEY_SUPPORT_TYPE2]: inputs.top_restraint || "Free",
-
-      // Geometry
-      [KEY_LENGTH]: inputs.member_length,
-
-      // Loads
-      [KEY_SHEAR]: inputs.shear_force,
-      [KEY_MOMENT]: inputs.bending_moment,
-
-      // Design preferences
-      [KEY_DP_DESIGN_METHOD]: prefText(inputs.design_method),
-      [KEY_ALLOW_CLASS]: prefText(inputs.allowable_class),
-      [KEY_EFFECTIVE_AREA_PARA]: prefText(inputs.effective_area_parameter),
-      [KEY_LENGTH_OVERWRITE]: prefText(inputs.length_overwrite),
-      [KEY_BEARING_LENGTH]: prefText(inputs.bearing_length),
-      [KEY_LOAD]: prefText(inputs.loading_condition),
-    };
   },
 
   inputSections: [
@@ -288,5 +242,38 @@ export const onCantileverConfig = {
     },
   ],
 };
+
+// The designations picked, or the whole list of the profile, without an "All" entry.
+const cantileverSections = (all, fullList, picked) =>
+  all || Array.isArray(picked) ? listValue(all, fullList, picked) : [picked].filter(Boolean);
+
+onCantileverConfig.buildSubmissionParams = makePayloadBuilder(onCantileverConfig, {
+  plain: asIs,
+  lists: cantileverSections,
+  prefFields: Object.keys(FLEXURE_OPTIMIZATION_DEFAULTS),
+  skip: [
+    "bolt_tension_type",
+    "bolt_hole_type",
+    "bolt_slip_factor",
+    "weld_fab",
+    "weld_material_grade",
+    "detailing_edge_type",
+    "detailing_gap",
+    "detailing_corr_status",
+    "detailing_packing_plate",
+    "design_for",
+    "connector_material",
+    "supported_material",
+  ],
+  hook: (params, { inputs }) => ({
+    ...params,
+    [KEY_SEC_PROFILE]: inputs.section_profile || "Beams and Columns",
+    [KEY_MATERIAL]: inputs.material || "",
+    [KEY_DESIGN_TYPE_FLEXURE]: inputs.support_type || "Major Laterally Supported",
+    [KEY_SUPPORT_TYPE]: inputs.support_restraint || "Continuous, with lateral restraint to top flange",
+    [KEY_SUPPORT_TYPE2]: inputs.top_restraint || "Free",
+    [KEY_MODULE]: KEY_DISP_FLEXURE2,
+  }),
+});
 
 applyFieldLists(onCantileverConfig);

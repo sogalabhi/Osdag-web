@@ -57,6 +57,7 @@ import {
 } from "../../../../constants/generated/webKeys";
 import { prefText } from "../../../shared/utils/prefValue";
 import { calculateMaxDeflection, memberOptionsFor, supportingOptionsFor } from "./plateGirderPrefOptions";
+import { listValue } from "../../../shared/utils/buildPayload";
 import { applyFieldLists } from "../../../shared/utils/fieldLists";
 
 const asOptions = (values) => values.map((value) => ({ value, label: value }));
@@ -241,21 +242,15 @@ export const plateGirderConfig = {
   },
 
   buildSubmissionParams: (inputs, allSelected, lists) => {
-    const getArrayParam = (allSelectedFlag, fullList, selectedList) => {
-      if (allSelectedFlag) {
-        return fullList.filter(item => item !== "All" && item !== "Select Section");
-      }
-      if (Array.isArray(selectedList)) {
-        return selectedList.filter(item => item !== "All" && item !== "Select Section");
-      }
-      return [selectedList].filter(item => item !== "All" && item !== "Select Section");
-    };
+    // The picked thicknesses, or the whole list, without the dropdown's own entries.
+    const thicknessList = (field) =>
+      listValue(allSelected[field], lists.thicknessList, inputs[field]).filter((item) => item !== "Select Section");
 
     // Member length is in mm and sent to backend as-is (matches desktop KEY_LENGTH contract).
     const memberLength = inputs.member_length ? String(parseFloat(inputs.member_length)) : "5000";
 
     // For Customized design with number inputs, use the direct value
-    // For Optimized design with customizable inputs, use getArrayParam
+    // For Optimized design with customizable inputs, use the selection
     let webThicknessList, topFlangeThicknessList, bottomFlangeThicknessList;
     
     if (inputs.design_type === "Customized") {
@@ -264,22 +259,10 @@ export const plateGirderConfig = {
       topFlangeThicknessList = inputs.top_flange_thickness ? [String(inputs.top_flange_thickness)] : ["6"];
       bottomFlangeThicknessList = inputs.bottom_flange_thickness ? [String(inputs.bottom_flange_thickness)] : ["6"];
     } else {
-      // Use getArrayParam for Optimized (All/Customized selection)
-      webThicknessList = getArrayParam(
-        allSelected.web_thickness,
-        lists.thicknessList || [],
-        inputs.web_thickness
-      );
-      topFlangeThicknessList = getArrayParam(
-        allSelected.top_flange_thickness,
-        lists.thicknessList || [],
-        inputs.top_flange_thickness
-      );
-      bottomFlangeThicknessList = getArrayParam(
-        allSelected.bottom_flange_thickness,
-        lists.thicknessList || [],
-        inputs.bottom_flange_thickness
-      );
+      // All or Customized selection for Optimized
+      webThicknessList = thicknessList("web_thickness");
+      topFlangeThicknessList = thicknessList("top_flange_thickness");
+      bottomFlangeThicknessList = thicknessList("bottom_flange_thickness");
     }
 
     // Backend validation expects thickness to ALWAYS be List[str]
