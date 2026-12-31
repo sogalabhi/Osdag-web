@@ -17,8 +17,8 @@ const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  *
  * A field of type `connectivitySelect`, `endPlateSelect` or `sectionProfileList` may declare
  * `onChange(value, context)`, called after the widget has stored the chosen value. `context` is
- * `{ inputs, setInputs, contextData, extraState, setExtraState }`: the inputs and extra state as
- * rendered, the two state setters and the module's data lists.
+ * `{ inputs, setInputs, contextData }`: the inputs as rendered, their setter and the module's data
+ * lists.
  *
  * A field of type `image`, `connectivitySelect` or `endPlateSelect` may declare
  * `imageSource(extraState, inputs)`, which returns the picture to show for the current state.
@@ -34,7 +34,6 @@ export const InputSection = ({
   toggleAllSelected,
   contextData,
   extraState = {},
-  setExtraState = () => { },
   updateSelectedItems = () => { },
   setModalDynamicSrc,
   onRefetchModuleOptions,
@@ -187,7 +186,6 @@ export const InputSection = ({
     section,
     contextData: safeContextData,
     extraState,
-    setExtraState,
     selectionStates,
     fieldErrors,
     updateModalState,

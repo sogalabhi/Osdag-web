@@ -34,10 +34,8 @@ const customizable = { key: "bolt_diameter", label: "Diameter", type: "customiza
 /** Holds the form state the way the module does and shows it, and records the callbacks the section is given. */
 function Host({ section, inputs: initialInputs = {}, contextData = DATA, extra = {}, selection = {}, locked = false, spies, context = {} }) {
   const [inputs, setInputsState] = useState(initialInputs);
-  const [extraState, setExtraState] = useState(extra);
   const [selectionStates, setSelectionStates] = useState(selection);
   const setInputs = useCallback((next) => setInputsState((prev) => (typeof next === "function" ? next(prev) : next)), []);
-  const setExtra = useCallback((next) => setExtraState((prev) => (typeof next === "function" ? next(prev) : next)), []);
   const updateSelectionState = useCallback(
     (key, value) => {
       spies.updateSelectionState(key, value);
@@ -57,14 +55,12 @@ function Host({ section, inputs: initialInputs = {}, contextData = DATA, extra =
         updateModalState={spies.updateModalState}
         toggleAllSelected={spies.toggleAllSelected}
         contextData={contextData}
-        extraState={extraState}
-        setExtraState={setExtra}
+        extraState={extra}
         updateSelectedItems={spies.updateSelectedItems}
         setModalDynamicSrc={spies.setModalDynamicSrc}
         onRefetchModuleOptions={spies.onRefetchModuleOptions}
       />
       <output data-testid="inputs">{JSON.stringify(inputs)}</output>
-      <output data-testid="extra">{JSON.stringify(extraState)}</output>
     </ModuleContext.Provider>
   );
 }
@@ -86,7 +82,6 @@ function show(fields, props = {}) {
 }
 
 const inputsNow = () => JSON.parse(screen.getByTestId("inputs").textContent);
-const extraNow = () => JSON.parse(screen.getByTestId("extra").textContent);
 
 const label = (text) => screen.getAllByRole("heading", { level: 4 }).find((h) => h.textContent.replace(/\s*\*$/, "") === text);
 const rowOf = (text) => {
@@ -410,7 +405,7 @@ describe("a connectivity dropdown", () => {
     expect(inputsNow()).toEqual({ connectivity: "Beam-Beam", output: null });
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0][0]).toBe("Beam-Beam");
-    expect(Object.keys(onChange.mock.calls[0][1]).sort()).toEqual(["contextData", "extraState", "inputs", "setExtraState", "setInputs"]);
+    expect(Object.keys(onChange.mock.calls[0][1]).sort()).toEqual(["contextData", "inputs", "setInputs"]);
   });
 
   it("shows the picture its field declares for the current state", () => {
@@ -490,7 +485,7 @@ describe("every section of every module", () => {
     expect(screen.getByRole("heading", { level: 3 }).textContent).toBe(section.title);
 
     for (const field of section.fields) {
-      if (field.conditionalDisplay && field.type !== "image" && !field.conditionalDisplay(extraNow(), inputsNow())) {
+      if (field.conditionalDisplay && field.type !== "image" && !field.conditionalDisplay(extraState, inputsNow())) {
         expect(label(field.label.replace(/\s*\*$/, "")), field.key).toBeUndefined();
         continue;
       }

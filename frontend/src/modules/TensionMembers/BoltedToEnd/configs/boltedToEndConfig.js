@@ -130,17 +130,10 @@ export const boltedToEndConfig = {
           label: "Section Profile",
           type: "sectionProfileList",
           resets: ["section_designation"],
-          onChange: (value, { setInputs, setExtraState }) => {
-            const imageSource = boltedToEndConfig.getSectionImage(value);
-            setExtraState((extState) => ({
-              ...extState,
-              selectedProfile: value,
-              imageSource: imageSource
-            }));
+          // the field has stored the profile and emptied the designation; take its first location
+          onChange: (value, { setInputs }) => {
             setInputs((inps) => ({
               ...inps,
-              section_profile: value,
-              section_designation: [],
               location: boltedToEndConfig.getLocationOptions(value)[0]?.value || "Long Leg"
             }));
           }
@@ -150,7 +143,8 @@ export const boltedToEndConfig = {
           label: "",
           type: "image",
           conditionalDisplay: () => true,
-          imageSource: (extraState) => extraState?.imageSource || BACK_TO_BACK_ANGLES,
+          imageSource: (_extraState, inputs) => boltedToEndConfig.getSectionImage(inputs.section_profile),
+          alt: (inputs) => `${inputs.section_profile} section`,
           height: "100px",
           width: "100px"
         },

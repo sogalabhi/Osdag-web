@@ -25,7 +25,6 @@ export const BaseInputDock = React.memo(({
   toggleAllSelected,
   contextData,
   extraState,
-  setExtraState,
   updateSelectedItems,
   setModalDynamicSrc,
   onRefetchModuleOptions,
@@ -217,7 +216,6 @@ export const BaseInputDock = React.memo(({
               toggleAllSelected={toggleAllSelected}
               contextData={contextData}
               extraState={extraState}
-              setExtraState={setExtraState}
               updateSelectedItems={updateSelectedItems}
               setModalDynamicSrc={setModalDynamicSrc}
               onRefetchModuleOptions={onRefetchModuleOptions}
